@@ -41,9 +41,10 @@
   const save = o => { S = {...S, ...o}; io.save(S); apply(); };
 
   /* ---------- lock ---------- */
+  function shut() { locked = true; root.classList.add('koro-shut'); $('w').classList.add('shut'); panel(false); }
   function lock() {
     if (!able || locked) return;
-    locked = true; root.classList.add('koro-shut'); $('w').classList.add('shut'); panel(false);
+    shut();
     document.activeElement?.blur?.(); document.querySelectorAll('video,audio').forEach(m => m.pause()); getSelection()?.removeAllRanges();
     gate();
   }
@@ -97,12 +98,11 @@
 
   /* ---------- links ---------- */
   const TRACK = /^(utm_\w+|fbclid|gclid|igsh|igshid|si|mc_eid|ref_src|yclid|msclkid|_hsenc|_hsmi|vero_id)$/i;
-  function clean(h) { const u = new URL(h); for (const k of [...u.searchParams.keys()]) if (TRACK.test(k)) u.searchParams.delete(k); return u; }
+  function clean(h) { const u = new URL(h); u.search = u.search.slice(1).split('&').filter(p => p && !TRACK.test(p.split('=')[0])).join('&'); return u; }
   addEventListener('click', e => {
     const a = S.links && !locked && e.composedPath().find(n => n.tagName === 'A' && /^https?:/.test(n.href || ''));
-    if (!a || mine(e)) return; const u = clean(a.href);
-    if (/(^|\.)whatsapp\.(com|net)$/.test(u.hostname)) return;
-    e.preventDefault(); e.stopImmediatePropagation();
+    if (!a || mine(e) || /(^|\.)whatsapp\.(com|net)$/.test(a.hostname)) return;
+    e.preventDefault(); e.stopImmediatePropagation(); const u = clean(a.href); // stopped first: whatever fails after this opens nothing
     $('panel').innerHTML = '<h2>¿Abrir este enlace?</h2><p class="host"></p><p class="full"></p><div class="opts"><button data-go>Abrir</button><button data-close>Cancelar</button></div>';
     // The real name, as the browser will use it: imitated letters show as xn--.
     $('panel').querySelector('.host').textContent = u.hostname; $('panel').querySelector('.full').textContent = u.href; $('panel').hidden = false;
@@ -113,19 +113,24 @@
   /* ---------- panel ---------- */
   function panel(on) {
     $('panel').hidden = !on; if (!on) return;
-    const sw = ([k, t]) => `<label><input type="checkbox" data-k="${k}" ${S[k] ? 'checked' : ''}><span>${t}</span></label>`;
+    const sw = ([k, t]) => `<label><input type="checkbox" data-k="${k}" ${S[k] ? 'checked' : ''}><span>${t}</span><button data-help="${k}" title="Para qué sirve">?</button></label>`;
     const now = Object.entries(PRESETS).find(([, [, p]]) => Object.keys(p).every(k => p[k] === S[k]));
-    $('panel').innerHTML = `<h2>korochat</h2><h3>Nivel</h3><div class="opts">${Object.entries(PRESETS).map(([k, [t]]) => `<button data-p="${k}" class="${now && now[0] === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    $('panel').innerHTML = `<h2>korochat</h2><button data-help="idle">Guía: para qué sirve cada opción</button><h3>Nivel</h3><div class="opts">${Object.entries(PRESETS).map(([k, [t]]) => `<button data-p="${k}" class="${now && now[0] === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <h3>Aspecto</h3><div class="opts">${SKINS.map(([k, t]) => `<button data-s="${k}" class="${S.skin === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <h3>Bloqueo sin uso</h3><div class="opts">${[[15, '15 s'], [30, '30 s'], [60, '1 min'], [300, '5 min'], [0, 'Nunca']].map(([v, t]) => `<button data-i="${v}" class="${S.idle === v ? 'on' : ''}">${t}</button>`).join('')}</div>
       ${sw(['tab', 'Bloquear al cambiar de pestaña'])}${sw(['start', 'Bloquear al abrir WhatsApp Web'])}<p>Alt+Mayús+L bloquea al instante.</p>
       ${GROUPS.map(([t, l]) => `<h3>${t}</h3>${l.map(sw).join('')}`).join('')}
       <h3>Clave para WhatsApp Web</h3><p>Está en korochat, en Bloqueo.</p><div class="opts"><input type="password" id="k" placeholder="${S.key ? 'Guardada' : 'Pégala aquí'}"><button data-key>Guardar</button></div><button data-close>Cerrar</button>`;
   }
+  function guide(from) { // in a layer of its own inside the panel, so that the panel's own buttons stay as they are
+    $('panel').innerHTML = '<div id="guide"></div>'; $('panel').scrollTop = 0;
+    korochatGuide.open($('guide'), {from, close:() => panel(true), get:k => k === 'idle' ? !!S.idle : S[k], set:(k, on) => save({[k]:k === 'idle' ? (on ? 60 : 0) : on})});
+  }
   $('panel').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.g) return; if (b.dataset.help) { e.preventDefault(); return guide(b.dataset.help); }
     if ('close' in b.dataset) return panel(false);
     if (b.dataset.p) save(PRESETS[b.dataset.p][1]); else if (b.dataset.s) save({skin:b.dataset.s}); else if (b.dataset.i) save({idle:+b.dataset.i});
-    else if ('key' in b.dataset) { save({key:$('k').value.trim()}); locked = true; panel(false); return gate(); } else return;
+    else if ('key' in b.dataset) { save({key:$('k').value.trim()}); shut(); return gate(); } else return;
     const y = $('panel').scrollTop; panel(true); $('panel').scrollTop = y; };
   $('panel').onchange = e => { if (e.target.dataset.k) save({[e.target.dataset.k]:e.target.checked}); };
   $('tab').onclick = () => panel($('panel').hidden);

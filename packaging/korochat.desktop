@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=korochat
+GenericName=Lector de chats
+Comment=Relee tus chats viejos de WhatsApp, con bloqueo por huella
+Exec=korochat
+Icon=korochat
+Categories=Utility;
+StartupWMClass=korochat

@@ -1,0 +1,17 @@
+[Unit]
+Description=korochat's lock, for its window, WhatsApp Web and paired phones
+
+[Service]
+ExecStart=/usr/lib/korochat/korochat-agent
+Restart=on-failure
+RestartSec=3
+RestartPreventExitStatus=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=%h/.local/share
+PrivateTmp=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+MemoryDenyWriteExecute=yes
+
+[Install]
+WantedBy=default.target

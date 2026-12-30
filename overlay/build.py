@@ -18,12 +18,12 @@ manifest = {
     "background": {"service_worker": "background.js", "scripts": ["background.js"]},
     "content_scripts": [
         {"matches": [site], "js": ["page.js"], "run_at": "document_start", "world": "MAIN"},
-        {"matches": [site], "js": ["css.js", "io-extension.js", "overlay.js"], "css": ["hide.css", "skins.css"], "run_at": "document_start"}],
+        {"matches": [site], "js": ["css.js", "io-extension.js", "guide.js", "overlay.js"], "css": ["hide.css", "skins.css"], "run_at": "document_start"}],
     "content_security_policy": {"extension_pages": "default-src 'self'; connect-src http://127.0.0.1:*"},
     "browser_specific_settings": {"gecko": {"id": "korochat@jose00735.github.io", "strict_min_version": "128.0", "data_collection_permissions": {"required": ["none"]}}},
 }
 files = {"manifest.json": json.dumps(manifest, indent=1, ensure_ascii=False), "css.js": css, "skins.css": skins, "hide.css": read("hide.css"), "background.js": port(read("background.js")),
-         "page.js": read("page.js"), "io-extension.js": read("io-extension.js"), "overlay.js": read("overlay.js")}
+         "page.js": read("page.js"), "io-extension.js": read("io-extension.js"), "overlay.js": read("overlay.js"), "guide.js": read("guide.js")}
 for n, t in files.items(): open(f"{out}/{n}", "w").write(t)
 for s in (48, 128): subprocess.run(["rsvg-convert", "-w", str(s), "../packaging/korochat.svg", "-o", f"{out}/icon{s}.png"], check=True)
 if not test:
@@ -44,5 +44,5 @@ if not test:
 // @connect     127.0.0.1
 // ==/UserScript==
 """
-    open("dist/korochat.user.js", "w").write(head + f"GM_addStyle({json.dumps(read('hide.css') + skins)});\n" + css + read("page.js") + read("io-script.js") + read("overlay.js"))
+    open("dist/korochat.user.js", "w").write(head + f"GM_addStyle({json.dumps(read('hide.css') + skins)});\n" + css + read("page.js") + read("io-script.js") + read("guide.js") + read("overlay.js"))
 print("overlay/" + out)

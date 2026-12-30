@@ -94,6 +94,7 @@ impl Api {
             "" => Some(("text/html; charset=utf-8", include_bytes!("../ui/index.html"))),
             "style.css" => Some(("text/css; charset=utf-8", include_bytes!("../ui/style.css"))),
             "app.js" => Some(("text/javascript; charset=utf-8", include_bytes!("../ui/app.js"))),
+            "guide.js" => Some(("text/javascript; charset=utf-8", include_bytes!("../../overlay/src/guide.js"))),
             _ => None,
         };
         if let Some((kind, body)) = own { return send(load, Reply { status: StatusCode::OK, kind, body: body.into() }) }
@@ -204,6 +205,12 @@ fn answer(inner: &Inner, what: &str, q: &Query) -> Result<Reply, String> {
         Ok((c, f))
     };
     Ok(text(match what {
+        "copy" => {
+            use std::io::Write;
+            let mut c = Command::new("wl-copy").stdin(std::process::Stdio::piped()).spawn().map_err(|_| "wl-copy")?;
+            c.stdin.take().ok_or("wl-copy")?.write_all(get(q, "text").as_bytes()).map_err(io)?;
+            json!({})
+        }
         "lock-now" => { let _ = inner.proxy.lock().map(|p| p.send_event(Event::Lock)); json!({}) }
         "chats" => hold(&inner.library).entries.iter().map(entry).collect(),
         "pick" | "add" => {

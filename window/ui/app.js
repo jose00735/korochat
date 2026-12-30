@@ -204,12 +204,15 @@ async function lockset() {
   panel(`<h2>Bloqueo</h2><p>korochat se cierra tras 30 segundos sin uso. Se abre con la huella de tu teléfono, por el Wi-Fi de la casa.</p>${s.set ? '' : '<p><b>Aún no hay teléfono ni PIN, así que no se bloquea.</b></p>'}
   <h3>Teléfonos</h3>${s.names.map(p => `<div class="line"><span>${esc(p.name)}</span><button class="bad" data-x="unpair" data-v="${esc(p.id)}">Quitar</button></div>`).join('') || '<p>Ninguno.</p>'}<button class="main" data-x="pair">Vincular un teléfono</button>
   <h3>PIN de respaldo</h3><p>Sirve si el teléfono no está a mano. Mínimo 6 caracteres.</p><div class="line"><input id="newpin" type="password" placeholder="${s.pin ? 'PIN nuevo' : 'PIN'}"><button data-x="pin">Guardar</button>${s.pin ? '<button class="bad" data-x="nopin">Quitar</button>' : ''}</div>
+  <h3>WhatsApp Web</h3><p>El mismo bloqueo, dentro de la pestaña de WhatsApp Web.</p><button data-x="key">Copiar la clave para WhatsApp Web</button>
   <p>Este bloqueo protege la ventana. Las copias en el disco siguen sin cifrar.</p>`);
 }
+$('guide').onclick = () => { $('panel').hidden = false; $('card').innerHTML = '<div id="gbox"></div>'; korochatGuide.open($('gbox'), {get:() => undefined, set:() => {}, close:() => X.close()}); };
+function overlayKey() { return run(async () => { const k = (await api('lock/overlay')).key; panel(`<h2>Clave para WhatsApp Web</h2><p>Pégala en el panel de korochat dentro de WhatsApp Web. Solo permite pedir que se abra: no deja vincular teléfonos ni cambiar el PIN.</p><p id="link">${esc(k)}</p>`); await api('copy', {text:k}); toast('Clave copiada'); })(); }
 $('lockset').onclick = run(lockset);
 async function pair() {
   const p = await api('lock/pair');
-  panel(`<h2>Vincular un teléfono</h2><p>Abre korochat en el teléfono, en este mismo Wi-Fi, y lee este código. Sirve una vez, durante 3 minutos.</p><div id="qr">${p.svg.slice(p.svg.indexOf('<svg'))}</div><p id="link">${esc(p.link)}</p>`);
+  panel(`<h2>Vincular un teléfono</h2><p>Abre korochat en el teléfono, en este mismo Wi-Fi, y lee este código. Sirve una vez, durante 3 minutos.</p><div id="qr"><img alt="Código para vincular" src="data:image/svg+xml,${encodeURIComponent(p.svg)}"></div><p id="link">${esc(p.link)}</p>`);
   while (!$('panel').hidden && $('qr') && !shut) {
     const r = await api('lock/pairing');
     if (r.done) { toast('Vinculado: ' + r.done); return lockset(); }
@@ -218,6 +221,7 @@ async function pair() {
   }
 }
 const X = {
+  key: () => overlayKey(),
   close: () => { $('panel').hidden = true; $('card').textContent = ''; },
   me: v => change({me:v}), order: v => change({order:v}), title: () => change({title:$('newname').value}),
   forget: async (v, b) => { if (b.dataset.sure) { await api('forget', {id:C.id}); C = null; X.close(); $('chat').hidden = true; $('none').hidden = false; await home(); } else { b.dataset.sure = 1; b.textContent = 'Pulsa otra vez para quitarlo'; } },
