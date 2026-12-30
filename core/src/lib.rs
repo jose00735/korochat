@@ -1,6 +1,7 @@
 //! What korochat's programs share: reading WhatsApp's exports, and the lock.
 pub mod export;
 
+pub mod library;
 pub mod lock;
 pub mod source;
 

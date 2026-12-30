@@ -1,0 +1,17 @@
+[package]
+name = "korochat"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Reads old WhatsApp chats, behind a lock that your phone opens"
+
+[dependencies]
+korochat-core = { path = "../core" }
+serde_json = "1"
+servo = { package = "koroservo", git = "https://github.com/jose00735/koroservo", tag = "v1.0.0" }
+winit = "0.30"
+euclid = "0.22"
+http = "1"
+libc = "0.2"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }

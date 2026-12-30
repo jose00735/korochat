@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>korochat</title><link rel="stylesheet" href="style.css"></head>
+<body class="shut">
+<div id="app">
+  <aside>
+    <header><h1>korochat</h1><button id="lockset" class="plain">Bloqueo</button><button id="now" class="plain">Bloquear</button></header>
+    <input id="hq" placeholder="Buscar un chat" autocomplete="off" spellcheck="false">
+    <div id="chats"></div>
+    <footer><button id="addzip" class="main">Abrir .zip o .txt</button><button id="adddir">Abrir carpeta</button></footer>
+  </aside>
+  <main>
+    <div id="none"><h2>Tus chats, para releer</h2><p>En WhatsApp abre un chat, elige «Exportar chat» y pasa el archivo a este computador. También sirve la carpeta de una copia de KoroMove.</p><p>korochat solo lee la copia. No la cambia ni la envía a ninguna parte.</p></div>
+    <section id="chat" hidden>
+      <header><div id="who"></div><input id="q" placeholder="Buscar en el chat" autocomplete="off" spellcheck="false"><input id="date" placeholder="dd/mm/aaaa" autocomplete="off"><button id="info" class="plain">Detalles</button></header>
+      <div id="kinds"><button data-k="">Todo</button><button data-k="media">Fotos y videos</button><button data-k="audio">Audios</button><button data-k="doc">Documentos</button><button data-k="link">Enlaces</button><span id="count"></span></div>
+      <div id="stage"><div id="sc"></div><div id="float"></div><button id="down" hidden>Ir al final</button></div>
+      <div id="results" hidden></div>
+    </section>
+  </main>
+  <div id="panel" hidden><div id="card"></div></div>
+  <div id="viewer" hidden><header><span id="vname"></span><button id="vsave" class="plain">Guardar</button><button id="vclose" class="plain">Cerrar</button></header><div id="vbox"></div></div>
+</div>
+<div id="gate"><div id="gcard"><h1>korochat</h1><h2 id="gtitle">Bloqueado</h2><p id="gtext"></p><form id="gform" hidden><input id="gpin" type="password" placeholder="PIN de respaldo" autocomplete="off"><button class="main">Abrir</button></form><button id="gusepin" class="plain" hidden>Usar el PIN de respaldo</button><p id="gerr"></p></div></div>
+<div id="toast" hidden></div>
+<script src="app.js"></script></body></html>
