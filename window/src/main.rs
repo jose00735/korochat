@@ -193,7 +193,7 @@ impl ApplicationHandler<Event> for App {
 
 impl App {
     fn open(&self, events: &ActiveEventLoop) -> Result<Rc<State>, Box<dyn Error>> {
-        let attributes = Window::default_attributes().with_title("korochat").with_name("korochat", "korochat")
+        let attributes = Window::default_attributes().with_title("korochat: bloqueo y chats viejos").with_name("korochat-chats", "korochat-chats")
             .with_inner_size(winit::dpi::LogicalSize::new(1120, 740)).with_min_inner_size(winit::dpi::LogicalSize::new(820, 560));
         let window = events.create_window(attributes)?;
         let context = WindowRenderingContext::new(events.display_handle()?, window.window_handle()?, window.inner_size()).map_err(|e| format!("no graphics: {e:?}"))?;
@@ -202,7 +202,7 @@ impl App {
         let scale = window.scale_factor() as f32;
         let api = api::Api::new(self.proxy.clone());
         let s = Rc::new(State { window, servo, context: Rc::new(context), webview: RefCell::default(), api, mouse: Cell::default(), keys: Cell::new(Modifiers::empty()), used: Cell::new(Instant::now()), ticked: Cell::new(SystemTime::now()) });
-        let view = WebViewBuilder::new(&s.servo, s.context.clone()).url(HOME.parse()?).hidpi_scale_factor(Scale::new(scale)).delegate(s.clone()).build();
+        let view = WebViewBuilder::new(&s.servo, s.context.clone()).url(format!("{HOME}{}", if std::env::args().any(|a| a == "--lock") { "#lock" } else { "" }).parse()?).hidpi_scale_factor(Scale::new(scale)).delegate(s.clone()).build();
         view.set_focused(true);
         view.show();
         *s.webview.borrow_mut() = Some(view);

@@ -29,3 +29,5 @@ html.koro-hover.koro-ink :is(#pane-side [role=listitem],#pane-side [role=row],he
 [data-koro-gone]{visibility:hidden!important;pointer-events:none!important}
 html.koro-sealed #main>*{visibility:hidden!important}
 [data-koro-cipher]{outline:2px dashed var(--k-accent)!important;outline-offset:3px;cursor:pointer!important}
+/* In korochat's own window nothing is drawn at all while it is locked. */
+html.koro-app.koro-shut body,html.koro-app.koro-shut body *{visibility:hidden!important}

@@ -210,10 +210,9 @@ fn answer(inner: &Inner, what: &str, q: &Query) -> Result<Reply, String> {
     };
     if inner.cover.load(Ordering::SeqCst) { return if what == "chats" { Ok(text(json!([]))) } else if what == "lock-now" { let _ = hold(&inner.proxy).send_event(Event::Lock); Ok(text(json!({}))) } else { Err("later".into()) } }
     Ok(text(match what {
-        // Only these two addresses, never one that comes from a chat.
+        // korochat's window for WhatsApp, or the overlay for another browser.
         "web" => {
-            let to = if get(q, "to") == "install" { format!("http://127.0.0.1:{}/korochat.user.js", agent::port()) } else { "https://web.whatsapp.com/".into() };
-            let mut c = Command::new("xdg-open").arg(to).spawn().map_err(io)?;
+            let mut c = if get(q, "to") == "install" { Command::new("xdg-open").arg(format!("http://127.0.0.1:{}/korochat.user.js", agent::port())).spawn() } else { Command::new("korochat").spawn() }.map_err(io)?;
             std::thread::spawn(move || c.wait());
             json!({})
         }

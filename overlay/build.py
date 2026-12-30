@@ -45,4 +45,11 @@ if not test:
 // ==/UserScript==
 """
     open("dist/korochat.user.js", "w").write(head + f"GM_addStyle({json.dumps(read('hide.css') + read('paint.css'))});\n" + css + read("page.js") + read("io-script.js") + read("guide.js") + read("cipher.js") + read("overlay.js"))
+# For korochat's own window: one script for the page's world, one for the layer's.
+app = "dist/app"; os.makedirs(app, exist_ok=True)
+sheet = "{ const c = new CSSStyleSheet(); c.replaceSync(" + json.dumps(read("hide.css") + read("paint.css")) + "); document.adoptedStyleSheets = [...document.adoptedStyleSheets, c]; }\n"
+layer = read("overlay.js") if not test else read("overlay.js").replace("host.attachShadow({mode:'closed'});", "host.attachShadow({mode:'closed'}); globalThis.sh = sh;")
+open(f"{app}/page{'-test' if test else ''}.js", "w").write(read("page.js").replace("PASS = ''", "PASS = 'KOROCHAT-PASS'"))
+open(f"{app}/layer{'-test' if test else ''}.js", "w").write("(function start() {\nif (!document.documentElement) { new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); start(); } }).observe(document, {childList:true}); return; }\n"
+    + sheet + css + read("io-app.js") + read("guide.js") + read("cipher.js") + layer + "\n})();\n")
 print("overlay/" + out)

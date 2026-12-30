@@ -25,6 +25,8 @@
 
   /* ---------- the layer ---------- */
   root.classList.add('koro-shut'); // before anything is painted
+  if (io.app) root.classList.add('koro-app');
+  const tell = (what, v) => io.tell && io.tell(what, v); // korochat's own window wants to know
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const host = document.createElement('div'); host.id = 'korochat';
   const sh = host.attachShadow({mode:'closed'});
@@ -58,20 +60,20 @@
   function apply() {
     look();
     for (const k of ['names', 'photos', 'previews', 'messages', 'media', 'writing', 'hover', 'ink']) root.classList.toggle('koro-' + k, !!S[k]);
-    document.dispatchEvent(new CustomEvent('korochat-rules', {detail:JSON.stringify(Object.fromEntries(Object.keys(BLOCKED).concat('notify').map(k => [k, S[k]])))}));
+    document.dispatchEvent(new CustomEvent('korochat-rules', {detail:JSON.stringify({...Object.fromEntries(Object.keys(BLOCKED).concat('notify').map(k => [k, S[k]])), pass:io.pass})}));
   }
   const save = o => { S = {...S, ...o}; const done = io.save(S); apply(); return done; };
 
   /* ---------- lock ---------- */
   function shut() {
-    locked = true; decoy = false; clear = null; passes.clear(); root.classList.add('koro-shut'); W.classList.remove('done'); W.classList.add('shut'); panel(false);
+    tell('locked', 1); locked = true; decoy = false; clear = null; passes.clear(); root.classList.add('koro-shut'); W.classList.remove('done'); W.classList.add('shut'); panel(false);
     $('note').hidden = true; clearTimeout(nt); // a notice may name what the duress PIN has to hide
     $('gh').textContent = 'Confirma tu identidad';
     document.activeElement?.blur?.(); document.querySelectorAll('video,audio').forEach(m => m.pause()); getSelection()?.removeAllRanges();
   }
   function lock() { if (!able || locked) return; shut(); if (S.coverlock) cover(true); gate(); }
   function open(how) {
-    locked = false; asking++; id = ''; used = Date.now(); decoy = how === 'decoy'; clear = decoy ? null : wanted; wanted = null;
+    tell('locked', 0); locked = false; asking++; id = ''; used = Date.now(); decoy = how === 'decoy'; clear = decoy ? null : wanted; wanted = null;
     $('gf').hidden = true; $('pin').value = $('ge').textContent = ''; scan();
     root.classList.remove('koro-shut'); W.classList.remove('shut');
     if (!how) return;
@@ -87,14 +89,15 @@
       if (me !== asking) return;
       if (s.error) {
         // Never locked before on this computer: there is nothing to guard yet, and it must not shut the user out.
-        if (!S.armed) { able = false; open(); note(s.error === 'key' ? 'Falta la clave de korochat: ábreme con el escudo para ponerla.' : 'Sin korochat en este computador no hay bloqueo. Lo demás sí funciona.', 9000); return; }
+        if (!S.armed && !io.app) { able = false; open(); note(s.error === 'key' ? 'Falta la clave de korochat: ábreme con el escudo para ponerla.' : 'Sin korochat en este computador no hay bloqueo. Lo demás sí funciona.', 9000); return; }
+        if (io.app) { $('gt').textContent = 'El guardián de korochat no responde. Lo intento de nuevo…'; await new Promise(r => setTimeout(r, 1500)); continue; }
         $('gt').textContent = s.error === 'key' ? 'La clave cambió. Pega la nueva: está en korochat, en Bloqueo.' : 'No encuentro a korochat en este computador. Ábrelo y espera un momento.';
         if (s.error === 'key') { $('gf').hidden = false; $('pin').placeholder = 'Clave'; $('gf').dataset.key = 1; }
         await new Promise(r => setTimeout(r, 2500)); continue;
       }
       delete $('gf').dataset.key; $('pin').placeholder = 'PIN';
       able = s.set; if (!!S.armed !== able) save({armed:able});
-      if (!able) return open();
+      if (!able) { open(); if (io.app) note('Aún no hay bloqueo: pon un PIN desde el escudo.', 9000); return; }
       $('gt').textContent = !s.phones ? 'Escribe tu PIN.' : s.here ? 'Tu teléfono está conectado: pon la huella.' : 'Abre korochat en tu teléfono, en este mismo Wi-Fi, y pon la huella.';
       if (!s.phones) $('gf').hidden = false;
       $('usepin').hidden = !s.pin || !$('gf').hidden;
@@ -122,7 +125,7 @@
   /* ---------- the cover: a dull spreadsheet instead of WhatsApp ---------- */
   let faces = null;
   function cover(on) {
-    covered = on; W.classList.toggle('cover', on);
+    covered = on; W.classList.toggle('cover', on); tell('cover', on ? 1 : 0);
     if (on) faces = [...document.querySelectorAll('link[rel~=icon]')].map(l => [l, l.href]);
     else if (faces) { for (const [l, h] of faces) l.href = h; faces = null; }
     neutral();
@@ -245,21 +248,21 @@
     const now = Object.keys(LEVELS).find(k => Object.entries(LEVELS[k][1]).every(([n, v]) => S[n] === v)), pick = (a, l, on) => `<div class="opts">${l.map(([v, t]) => `<button data-${a}="${v}" class="${v === on ? 'on' : ''}">${t}</button>`).join('')}</div>`;
     const n = chatName(), z = !decoy && isSealed(n);
     page('korochat', `${S.codename ? `<p>Agente ${esc(S.codename)}</p>` : ''}<div class="big"><button data-do="lock">Bloquear</button><button data-do="cover">Tapadera</button><button data-do="write">Sobre cifrado</button></div>
-      <p>${able ? 'Alt+Mayús+L bloquea. Alt+Mayús+T pone la tapadera, y otra vez la quita.' : 'Aún no hay bloqueo: abre korochat en este computador, pon un PIN o vincula tu teléfono, y pega abajo la clave.'}</p>
-      <button data-help="idle">Guía: para qué sirve cada opción</button>
+      <p>${able ? 'Alt+Mayús+L bloquea. Alt+Mayús+T pone la tapadera, y otra vez la quita.' : io.app ? 'Aún no hay bloqueo: pon un PIN o vincula tu teléfono.' : 'Aún no hay bloqueo: abre korochat en este computador, pon un PIN o vincula tu teléfono, y pega abajo la clave.'}</p>
+      <div class="opts">${io.app ? `<button data-do="setup">${able ? 'Bloqueo y chats viejos' : 'Poner un PIN'}</button>` : ''}<button data-help="idle">Guía: para qué sirve cada opción</button></div>
       <h3>Nivel de riesgo</h3>${pick('level', Object.entries(LEVELS).map(([k, v]) => [k, v[0]]), now)}
       <h3>Este chat</h3><p>${n ? esc(n) : 'No hay un chat abierto.'}</p><div class="opts"><button data-do="classify">${z ? 'Quitar de clasificados' : 'Clasificar este chat'}</button><button class="bare" data-help="sealed">Para qué sirve</button></div>
-      <h3>Bloqueo sin uso</h3>${pick('idle', [[15, '15 s'], [30, '30 s'], [60, '1 min'], [300, '5 min'], [0, 'Nunca']], S.idle)}${sw(['tab', 'Bloquear al cambiar de pestaña'])}${sw(['start', 'Bloquear al abrir WhatsApp Web'])}${sw(['coverlock', 'Bloquear con la tapadera puesta'])}
+      <h3>Bloqueo sin uso</h3>${pick('idle', [[15, '15 s'], [30, '30 s'], [60, '1 min'], [300, '5 min'], [0, 'Nunca']], S.idle)}${sw(['tab', 'Bloquear al ocultar la ventana'])}${sw(['start', 'Bloquear al abrir WhatsApp'])}${sw(['coverlock', 'Bloquear con la tapadera puesta'])}
       ${GROUPS.map(([t, l]) => `<h3>${t}</h3>${l.map(sw).join('')}`).join('')}
       <h3>Aspecto</h3>${pick('skin', SKINS.map(s => [s.id, s.name]), S.skin)}${pick('mode', [['auto', 'Como KoroUI'], ['light', 'Claro'], ['dark', 'Oscuro']], S.mode)}<div class="opts">${HUES.map(h => `<button class="hue ${S.hue === h ? 'on' : ''}" data-hue="${h}" title="${h ? 'Color ' + h : 'El del aspecto'}" style="background:${h || 'conic-gradient(#00a884,#2a62c4,#b8234a,#f2b61f,#00a884)'}"></button>`).join('')}</div>
-      <h3>Nombre en clave</h3><div class="opts"><input id="code" maxlength="24" value="${esc(S.codename)}" placeholder="Solo lo ves tú"><button data-do="code">Guardar</button></div>
-      <h3>Clave de korochat</h3><p>Une esta pestaña con el bloqueo. Está en korochat, en Bloqueo.</p><div class="opts"><input type="password" id="k" placeholder="${S.key ? 'Guardada' : 'Pégala aquí'}"><button data-do="key">Guardar</button></div>`);
+      <h3>Nombre en clave</h3><div class="opts"><input id="code" maxlength="24" value="${esc(S.codename)}" placeholder="Solo lo ves tú"><button data-do="code">Guardar</button></div>${io.app ? '' : `
+      <h3>Clave de korochat</h3><p>Une esta pestaña con el bloqueo. Está en korochat, en Bloqueo.</p><div class="opts"><input type="password" id="k" placeholder="${S.key ? 'Guardada' : 'Pégala aquí'}"><button data-do="key">Guardar</button></div>`}`);
   }
   function guide(from) { // in a layer of its own inside the panel, so that the panel's own buttons stay as they are
     page('Guía', '<div id="guide"></div>');
     korochatGuide.open($('guide'), {from, close:() => panel(true), get:k => k === 'idle' ? !!S.idle : typeof S[k] === 'boolean' ? S[k] : undefined, set:(k, on) => save({[k]:k === 'idle' ? (on ? 60 : 0) : on})});
   }
-  const DO = {lock:() => able ? lock() : note('Para bloquear, pon un PIN en korochat o vincula tu teléfono.'), cover:panic, write, classify, code:() => { save({codename:$('code').value.trim()}); panel(true); }, key:async () => { const v = $('k').value.trim(); shut(); await save({key:v}); gate(); }};
+  const DO = {setup:() => tell('setup', 1), lock:() => able ? lock() : note('Para bloquear, pon un PIN en korochat o vincula tu teléfono.'), cover:panic, write, classify, code:() => { save({codename:$('code').value.trim()}); panel(true); }, key:async () => { const v = $('k').value.trim(); shut(); await save({key:v}); gate(); }};
   $('pb').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.g) return; const d = b.dataset;
     if (d.help) { e.preventDefault(); return guide(d.help); } if ('close' in d || 'burn' in d) return panel(false);
     if (d.do) return DO[d.do](); if ('put' in d) return put(); if ('unseal' in d) return unseal(); if ('newpass' in d) { $('pass').type = 'text'; $('pass').value = cipher.password(); return; }
@@ -267,7 +270,9 @@
     const y = $('pb').scrollTop; panel(true); $('pb').scrollTop = y; };
   $('pb').onchange = e => { if (e.target.dataset.k) save({[e.target.dataset.k]:e.target.checked}); };
   new MutationObserver(() => W.classList.toggle('side', !$('panel').hidden)).observe($('panel'), {attributes:true, attributeFilter:['hidden']});
+  // The PIN was put just now, in the other window.
+  if (io.app) addEventListener('focus', async () => { if (able || locked) return; const s = await io.ask('status', {}); if (s.set) { able = true; save({armed:true}); note('Bloqueo listo. Alt+Mayús+L bloquea ya.'); } });
   $('tab').onclick = () => panel($('panel').hidden); $('px').onclick = () => panel(false);
 
-  io.load().then(s => { S = {...NORMAL, ...s}; if (!SKINS.some(k => k.id === S.skin)) S.skin = 'whatsapp'; apply(); if (S.start || !S.armed) { if (S.armed && S.coverlock) cover(true); gate(); } else { able = true; open(); } watch(); });
+  io.load().then(s => { S = {...NORMAL, ...s}; if (!SKINS.some(k => k.id === S.skin)) S.skin = 'whatsapp'; apply(); globalThis.korochatReady = true; tell('ready', 1); if (S.start || !S.armed) { if (S.armed && S.coverlock) cover(true); gate(); } else { able = true; open(); } watch(); });
 })();

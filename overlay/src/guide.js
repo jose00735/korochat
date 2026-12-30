@@ -5,8 +5,8 @@ globalThis.korochatGuide = (() => {
   // key, name, what it protects from, what is given up, what the example does
   const CARDS = [
     ['idle', 'Bloqueo sin uso', 'Te levantas y dejas el computador abierto. Pasado ese tiempo todo se difumina, y solo tu huella o tu PIN lo abren.', 'Si lees despacio sin mover el ratón, puede bloquearse.', 'lock'],
-    ['tab', 'Bloquear al cambiar de pestaña', 'Compartes la pantalla o alguien usa el navegador un momento: al volver a WhatsApp pide abrirse de nuevo.', 'Tendrás que confirmar cada vez que vuelvas.', 'lock'],
-    ['start', 'Bloquear al abrir WhatsApp Web', 'Quien abra tu navegador no entra directo a tus chats.', 'Un paso más al empezar.', 'lock'],
+    ['tab', 'Bloquear al ocultar la ventana', 'Compartes la pantalla o alguien usa el computador un momento: al volver a WhatsApp pide abrirse de nuevo.', 'Tendrás que confirmar cada vez que vuelvas.', 'lock'],
+    ['start', 'Bloquear al abrir WhatsApp', 'Quien lo abra no entra directo a tus chats.', 'Un paso más al empezar.', 'lock'],
     ['coverlock', 'Bloquear con la tapadera puesta', 'Quien se siente en tu puesto ve una hoja de cálculo aburrida, no un candado que despierte curiosidad.', 'Para volver pulsas Alt+Mayús+T, y luego la huella o el PIN.', 'cover'],
     ['cover', 'Tapadera', 'Alguien se acerca: Alt+Mayús+T y WhatsApp se convierte en un presupuesto, con otro título y otro icono en la pestaña.', 'Es un disfraz. Quien toque la hoja notará que no se puede editar.', 'cover'],
     ['sealed', 'Chats clasificados', 'El chat queda tachado en la lista y pide tu identidad cada vez que lo abres, aunque WhatsApp ya esté abierto.', 'Si el contacto cambia de nombre, hay que clasificarlo otra vez.', 'seal'],

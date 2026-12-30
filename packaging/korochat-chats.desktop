@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=korochat: bloqueo y chats viejos
+Comment=Pon el PIN o la huella, y relee tus chats exportados
+Exec=korochat-chats
+Icon=korochat
+Categories=Utility;
+StartupWMClass=korochat-chats

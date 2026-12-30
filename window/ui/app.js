@@ -52,7 +52,7 @@ async function gate() {
 function opened() {
   asking++; id = ''; shut = false; document.body.classList.remove('shut'); $('gform').hidden = true; $('gpin').value = '';
   $('chat').hidden = !!C || $('chat').hidden;
-  run(async () => { await home(); if (C && chats.some(c => c.id === C.id)) return show(C.id, C.at); C = null; $('who').textContent = ''; $('chat').hidden = true; $('none').hidden = false; })();
+  run(async () => { await home(); if (C && chats.some(c => c.id === C.id)) return show(C.id, C.at); C = null; $('who').textContent = ''; $('chat').hidden = true; $('none').hidden = false; if (location.hash === '#lock') { location.hash = ''; await lockset(); } })();
 }
 $('gusepin').onclick = () => { $('gform').hidden = false; $('gusepin').hidden = true; $('gpin').focus(); };
 $('gform').onsubmit = e => { e.preventDefault(); run(async () => {
@@ -207,7 +207,7 @@ async function lockset() {
   <h3>Teléfonos</h3>${s.names.map(p => `<div class="line"><span>${esc(p.name)}</span><button class="bad" data-x="unpair" data-v="${esc(p.id)}">Quitar</button></div>`).join('') || '<p>Ninguno.</p>'}<button class="main" data-x="pair">Vincular un teléfono</button>
   <h3>PIN de respaldo</h3><p>Sirve si el teléfono no está a mano. Mínimo 6 caracteres.</p><div class="line"><input id="newpin" type="password" placeholder="${s.pin ? 'PIN nuevo' : 'PIN'}"><button data-x="pin">Guardar</button>${s.pin ? '<button class="bad" data-x="nopin">Quitar</button>' : ''}</div>
   ${s.pin ? `<h3>PIN de coacción</h3><p>Para cuando te obligan a abrir: entra igual, pero sin los chats clasificados de WhatsApp Web y sin los chats de esta ventana.</p><div class="line"><input id="newduress" type="password" placeholder="${s.duress ? 'Otro PIN de coacción' : 'Distinto del verdadero'}"><button data-x="duress">Guardar</button>${s.duress ? '<button class="bad" data-x="noduress">Quitar</button>' : ''}</div>` : ''}
-  <h3>WhatsApp Web</h3><p>El mismo bloqueo, dentro de la pestaña de WhatsApp Web.</p><button data-x="key">Copiar la clave para WhatsApp Web</button>
+  <h3>WhatsApp en Firefox</h3><p>La ventana de korochat ya está unida a este bloqueo. La clave es solo para quien también lo use en Firefox.</p><button data-x="key">Copiar la clave para Firefox</button>
   <p>Este bloqueo protege la ventana. Las copias en el disco siguen sin cifrar.</p>`);
 }
 $('guide').onclick = () => { $('panel').hidden = false; $('card').innerHTML = '<div id="gbox"></div>'; korochatGuide.open($('gbox'), {get:() => undefined, set:() => {}, close:() => X.close()}); };

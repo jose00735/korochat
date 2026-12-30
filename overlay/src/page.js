@@ -6,7 +6,9 @@
   const give = typeof exportFunction === 'function' ? f => exportFunction(f, W) : f => f;
   const plain = o => typeof cloneInto === 'function' ? cloneInto(o, W) : o; // something that the page may read
   const no = {camera:true, mic:true, location:true, notify:true, rtc:true, clip:true, screen:true};
-  document.addEventListener('korochat-rules', e => { try { const r = JSON.parse(e.detail); for (const k in no) if (k in r) no[k] = !!r[k]; } catch {} });
+  // In korochat's own window the rules carry a password made at each start, so that the page can neither send rules nor see them pass.
+  const PASS = '', parse = JSON.parse, detail = Object.getOwnPropertyDescriptor(W.CustomEvent.prototype, 'detail').get, stop = W.Event.prototype.stopImmediatePropagation, call = Reflect.apply;
+  document.addEventListener('korochat-rules', e => { try { call(stop, e, []); const r = parse(call(detail, e, [])); if (PASS && r.pass !== PASS) return; for (const k in no) if (k in r) no[k] = !!r[k]; } catch {} });
   const said = what => document.dispatchEvent(new CustomEvent('korochat-blocked', {detail:what}));
   const denied = () => W.Promise.reject(new W.DOMException('Blocked by korochat', 'NotAllowedError'));
   const wrap = (o, name, f) => { const old = o && o[name]; if (typeof old === 'function') try { o[name] = give(function (...a) { return f.call(this, old, a); }); } catch {} };
