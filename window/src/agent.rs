@@ -11,7 +11,7 @@ use std::time::Duration;
 static STARTING: Mutex<()> = Mutex::new(());
 static KEY: Mutex<Option<String>> = Mutex::new(None);
 
-fn port() -> u16 {
+pub fn port() -> u16 {
     std::env::var("KOROCHAT_LOCAL_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(LOCAL_PORT)
 }
 fn program() -> PathBuf {

@@ -1,0 +1,12 @@
+/* Skins that repaint WhatsApp itself: its own colour names, old and new, take the skin's. */
+html[data-koro-paint]{--background-default:var(--k-bg);--app-background:var(--k-wall);--background-default-hover:var(--k-hover);--background-default-active:var(--k-hover);--conversation-background:var(--k-wall);--conversation-panel-background:var(--k-wall);--panel-header-background:var(--k-head);--rich-text-panel-background:var(--k-head);--compose-input-background:var(--k-bg);--search-input-background:var(--k-head);--search-container-background:var(--k-bg);--incoming-background:var(--k-in);--outgoing-background:var(--k-out);--primary:var(--k-text);--primary-strong:var(--k-text);--primary-title:var(--k-text);--message-primary:var(--k-text);--secondary:var(--k-dim);--icon:var(--k-dim);--border-list:var(--k-line);--border-default:var(--k-line);--unread-marker-background:var(--k-accent);--unread-marker-text:var(--k-on);
+ --WDS-surface-default:var(--k-bg);--WDS-surface-emphasized:var(--k-head);--WDS-surface-elevated-default:var(--k-head);--WDS-surface-highlight:var(--k-hover);--WDS-background-wash-plain:var(--k-wall);--WDS-background-wash-inset:var(--k-wall);--WDS-content-default:var(--k-text);--WDS-content-deemphasized:var(--k-dim);--WDS-lines-divider:var(--k-line);--WDS-accent:var(--k-accent);--WDS-content-action-emphasized:var(--k-accent);--WDS-systems-bubble-surface-incoming:var(--k-in);--WDS-systems-bubble-surface-outgoing:var(--k-out);--WDS-systems-bubble-content-deemphasized:var(--k-dim);--WDS-systems-chat-background-wallpaper:var(--k-wall)}
+html[data-koro-paint] body{background:var(--k-wall)!important;color:var(--k-text)!important}
+[data-koro-paint] :is(#side,#pane-side){background:var(--k-bg)!important}
+[data-koro-paint] :is(#side,#main)>header{background:var(--k-head)!important;border-bottom:2px solid var(--k-accent)!important;color:var(--k-text)!important}
+[data-koro-paint] #main{background:var(--k-wall)!important}
+[data-koro-paint] #main footer{background:var(--k-head)!important;border-top:1px solid var(--k-line)!important}
+[data-koro-paint] :is(#main footer [contenteditable],#pane-side span[title],#main .copyable-text){color:var(--k-text)!important}
+[data-koro-paint] #pane-side :is([role=listitem],[role=row]){border-bottom:1px solid var(--k-line)}
+[data-koro-paint] :is(#pane-side,header) img{border-radius:var(--k-radius)!important}
+[data-koro-paint=dossier] :is(#side,#main){font-family:var(--k-font)!important}

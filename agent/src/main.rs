@@ -13,6 +13,8 @@ use std::time::{Duration, Instant};
 pub struct Ask {
     pub who: String,
     pub open: bool,
+    /// Opened with the duress PIN.
+    pub cover: bool,
     /// When whoever asked was last heard of.
     pub seen: Instant,
 }
@@ -54,7 +56,7 @@ impl Lock {
     pub fn ask(&mut self, who: &str) -> String {
         self.asks.retain(|_, a| a.seen.elapsed() < Duration::from_secs(40));
         let id = random(12);
-        self.asks.insert(id.clone(), Ask { who: who.into(), open: false, seen: Instant::now() });
+        self.asks.insert(id.clone(), Ask { who: who.into(), open: false, cover: false, seen: Instant::now() });
         id
     }
     /// What is waiting to be opened, by name, and the asks behind it.

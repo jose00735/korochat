@@ -1,7 +1,7 @@
 //! The door for programs of this computer. Web pages cannot use it: they do not know a key, and are not allowed to read
 //! the answers.
 use crate::{Pairing, State, name, phone};
-use korochat_core::lock::{LOCAL_PORT, random, same};
+use korochat_core::lock::{LOCAL_PORT, Pin, random, same};
 use serde_json::{Value, json};
 use std::io::Read;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -35,6 +35,13 @@ fn one(state: &State, mut r: Request) {
     // The name in the address: a page that points its own name here is not served.
     let here = host == format!("127.0.0.1:{}", port()) || host == format!("localhost:{}", port());
     let (window, overlay) = { let l = state.get(); (same(&key, &l.keys.window), same(&key, &l.keys.overlay)) };
+    // The overlay itself holds nothing secret: this is where the browser installs it from.
+    if here && *r.method() == Method::Get && r.url() == "/korochat.user.js" {
+        let file = std::env::var("KOROCHAT_OVERLAY").unwrap_or_else(|_| "/usr/share/korochat/korochat.user.js".into());
+        let kind = Header::from_bytes("Content-Type", "text/javascript; charset=utf-8").expect("constant");
+        let _ = match std::fs::read(file) { Ok(b) => r.respond(Response::from_data(b).with_header(kind)), Err(_) => r.respond(Response::from_string("missing").with_status_code(404)) };
+        return;
+    }
     let (status, v) = if !here || !(window || overlay) { (403, json!({ "error": "key" })) }
         else if *r.method() != Method::Post { (405, json!({ "error": "method" })) }
         else {
@@ -54,6 +61,7 @@ fn answer(state: &State, what: &str, q: &Value, window: bool) -> (u16, Value) {
             let mut v = json!({ "set": l.keys.is_set(), "pin": l.keys.pin.is_some(), "phones": l.keys.phones.len(), "locked": l.locked, "here": l.phones_here });
             if window {
                 v["names"] = l.keys.phones.iter().map(|p| json!({ "id": p.id, "name": p.name })).collect();
+                v["duress"] = l.keys.duress.is_some().into();
                 v["overlay"] = l.keys.overlay.clone().into();
                 v["addresses"] = phone::addresses().into();
             }
@@ -73,8 +81,9 @@ fn answer(state: &State, what: &str, q: &Value, window: bool) -> (u16, Value) {
                 let Some(a) = l.asks.get_mut(&id) else { return (200, json!({ "state": "gone" })) };
                 a.seen = Instant::now();
                 if a.open {
+                    let cover = a.cover;
                     l.asks.remove(&id);
-                    return (200, json!({ "state": "open" }));
+                    return (200, if cover { json!({ "state": "open", "cover": true }) } else { json!({ "state": "open" }) });
                 }
                 let left = until.saturating_duration_since(Instant::now());
                 if left.is_zero() { return (200, json!({ "state": "waiting", "here": l.phones_here })) }
@@ -101,14 +110,15 @@ fn answer(state: &State, what: &str, q: &Value, window: bool) -> (u16, Value) {
                 l.wait_until = Instant::now() + Duration::from_secs(pause);
                 l.keys.clone()
             };
-            let good = keys.is_pin(&pin);
+            let good = keys.which(&pin);
             let mut l = state.get();
-            if good {
+            if let Some(w) = good {
+                let cover = w == Pin::Duress;
                 (l.wrong, l.wait_until) = (0, Instant::now());
-                if let Some(a) = l.asks.get_mut(&id) { a.open = true }
+                if let Some(a) = l.asks.get_mut(&id) { (a.open, a.cover) = (true, cover) }
                 drop(l);
                 state.tell();
-                return (200, json!({ "open": true }));
+                return (200, if cover { json!({ "open": true, "cover": true }) } else { json!({ "open": true }) });
             }
             (200, json!({ "open": false, "wait": l.wait_until.saturating_duration_since(Instant::now()).as_secs() }))
         }
@@ -124,12 +134,12 @@ fn answer(state: &State, what: &str, q: &Value, window: bool) -> (u16, Value) {
             let l = state.get();
             (200, match &l.pairing { Some(p) => json!({ "done": p.done, "left": p.until.saturating_duration_since(Instant::now()).as_secs() }), None => json!({ "left": 0 }) })
         }
-        "unpair" | "set-pin" => {
+        "unpair" | "set-pin" | "set-duress" => {
             let mut l = state.get();
             let mut keys = l.keys.clone();
             if what == "unpair" { let id = text("id"); keys.phones.retain(|p| p.id != id) }
-            else if text("pin").is_empty() { keys.pin = None }
-            else if keys.set_pin(&text("pin")).is_err() { return wrong("short") }
+            else if text("pin").is_empty() { if what == "set-duress" { keys.duress = None } else { (keys.pin, keys.duress) = (None, None) } }
+            else if let Err(e) = keys.set_pin(&text("pin"), what == "set-duress") { return wrong(&e) }
             if let Err(e) = keys.save() { return wrong(&e.to_string()) }
             l.keys = keys;
             (200, json!({ "set": l.keys.is_set() }))

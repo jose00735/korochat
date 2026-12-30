@@ -90,6 +90,10 @@ try:
     check("a short PIN: refused", post("set-pin", W, {"pin": "123"})["status"] == 400)
     post("set-pin", W, {"pin": "246810"}); id = post("ask", W)["id"]
     check("the PIN opens", post("pin", W, {"id": id, "pin": "246810"})["open"] and post("wait", W, {"id": id}) == {"state": "open"})
+    check("the duress PIN must be another one", post("set-duress", W, {"pin": "246810"})["status"] == 400)
+    post("set-duress", W, {"pin": "135790"}); id = post("ask", O)["id"]; got = []; t = threading.Thread(target=wait, args=(id, got)); t.start(); time.sleep(.2)
+    check("the duress PIN opens, and says which", post("pin", O, {"id": id, "pin": "135790"}) == {"open": True, "cover": True}); t.join(5); check("also to who was waiting", got == [{"state": "open", "cover": True}], ) 
+    check("the overlay is not told that there is one", "duress" not in post("status", O))
     out = []; ts = [threading.Thread(target=lambda: out.append(post("pin", O, {"id": "x", "pin": "000000"}))) for _ in range(12)]
     [t.start() for t in ts]; [t.join() for t in ts]
     check("guessing the PIN soon has to wait, also the right one", post("pin", W, {"id": "x", "pin": "246810"}).get("wait", 0) > 20)

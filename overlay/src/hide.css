@@ -1,10 +1,31 @@
-/* What is hidden on WhatsApp Web. Several names for each thing, because WhatsApp changes them. */
-html.koro-shut body{filter:blur(30px)!important;pointer-events:none!important;user-select:none!important}
+/* Made by hide.py: what is hidden on WhatsApp Web, as blur or as a censor's ink. Several names for each thing, because WhatsApp changes them. */
+html.koro-shut body,html.koro-veil body{filter:blur(30px)!important;user-select:none!important}
+html.koro-shut body{pointer-events:none!important}
 html.koro-shut{overflow:hidden!important}
-.koro-names #pane-side [role=gridcell] span[title],.koro-names #pane-side [data-testid=cell-frame-title],.koro-names #main header span[dir=auto],.koro-names #main [data-testid=author]{filter:blur(7px)}
-.koro-photos #pane-side img,.koro-photos header img,.koro-photos #main [data-testid=group-chat-profile-picture] img{filter:blur(9px)}
-.koro-previews #pane-side [data-testid=last-msg-status],.koro-previews #pane-side [data-testid=cell-frame-secondary]{filter:blur(7px)}
-.koro-messages #main .message-in .copyable-text,.koro-messages #main .message-out .copyable-text,.koro-messages #main [data-testid=msg-container]{filter:blur(8px)}
-.koro-media #main [data-id] img:not([data-plain-text]),.koro-media #main [data-id] video,.koro-media #main [data-id] canvas{filter:blur(18px)}
-.koro-writing footer [contenteditable]{filter:blur(6px)}
-.koro-hover #pane-side [role=listitem]:hover *,.koro-hover #pane-side [role=row]:hover *,.koro-hover header:hover *,.koro-hover #main [data-id]:hover *,.koro-hover footer:hover *{filter:none!important}
+html.koro-names:not(.koro-ink) :is(#pane-side span[title],#pane-side [data-testid=cell-frame-title],#main header span[dir=auto],#main [data-testid=author]){filter:blur(7px)}
+html.koro-names.koro-ink :is(#pane-side span[title],#pane-side [data-testid=cell-frame-title],#main header span[dir=auto],#main [data-testid=author]){background:var(--k-text)!important;color:transparent!important;border-radius:1px;text-shadow:none!important}
+html.koro-names.koro-ink :is(#pane-side span[title],#pane-side [data-testid=cell-frame-title],#main header span[dir=auto],#main [data-testid=author]) *{color:transparent!important;opacity:0!important}
+html.koro-previews:not(.koro-ink) :is(#pane-side [data-testid=last-msg-status],#pane-side [data-testid=cell-frame-secondary]){filter:blur(7px)}
+html.koro-previews.koro-ink :is(#pane-side [data-testid=last-msg-status],#pane-side [data-testid=cell-frame-secondary]){background:var(--k-text)!important;color:transparent!important;border-radius:1px;text-shadow:none!important}
+html.koro-previews.koro-ink :is(#pane-side [data-testid=last-msg-status],#pane-side [data-testid=cell-frame-secondary]) *{color:transparent!important;opacity:0!important}
+html.koro-messages:not(.koro-ink) :is(#main .message-in .copyable-text,#main .message-out .copyable-text){filter:blur(7px)}
+html.koro-messages.koro-ink :is(#main .message-in .copyable-text,#main .message-out .copyable-text){background:var(--k-text)!important;color:transparent!important;border-radius:1px;text-shadow:none!important}
+html.koro-messages.koro-ink :is(#main .message-in .copyable-text,#main .message-out .copyable-text) *{color:transparent!important;opacity:0!important}
+html.koro-writing:not(.koro-ink) :is(footer [contenteditable]){filter:blur(7px)}
+html.koro-writing.koro-ink :is(footer [contenteditable]){background:var(--k-text)!important;color:transparent!important;border-radius:1px;text-shadow:none!important}
+html.koro-writing.koro-ink :is(footer [contenteditable]) *{color:transparent!important;opacity:0!important}
+html.koro-photos:not(.koro-ink) :is(#pane-side img,header img,#main [data-testid=group-chat-profile-picture] img){filter:blur(16px)}
+html.koro-photos.koro-ink :is(#pane-side img,header img,#main [data-testid=group-chat-profile-picture] img){filter:brightness(0)!important}
+html.koro-media:not(.koro-ink) :is(#main [data-id] img:not([data-plain-text]),#main [data-id] video,#main [data-id] canvas){filter:blur(16px)}
+html.koro-media.koro-ink :is(#main [data-id] img:not([data-plain-text]),#main [data-id] video,#main [data-id] canvas){filter:brightness(0)!important}
+html.koro-hover :is(#pane-side [role=listitem],#pane-side [role=row],header,#main [data-id],footer):hover :is(#pane-side span[title],#pane-side [data-testid=cell-frame-title],#main header span[dir=auto],#main [data-testid=author],#pane-side [data-testid=last-msg-status],#pane-side [data-testid=cell-frame-secondary],#main .message-in .copyable-text,#main .message-out .copyable-text,footer [contenteditable],#pane-side img,header img,#main [data-testid=group-chat-profile-picture] img,#main [data-id] img:not([data-plain-text]),#main [data-id] video,#main [data-id] canvas){filter:none!important}
+html.koro-hover.koro-ink :is(#pane-side [role=listitem],#pane-side [role=row],header,#main [data-id],footer):hover :is(#pane-side span[title],#pane-side [data-testid=cell-frame-title],#main header span[dir=auto],#main [data-testid=author],#pane-side [data-testid=last-msg-status],#pane-side [data-testid=cell-frame-secondary],#main .message-in .copyable-text,#main .message-out .copyable-text,footer [contenteditable]){background:transparent!important;color:inherit!important}
+html.koro-hover.koro-ink :is(#pane-side [role=listitem],#pane-side [role=row],header,#main [data-id],footer):hover :is(#pane-side span[title],#pane-side [data-testid=cell-frame-title],#main header span[dir=auto],#main [data-testid=author],#pane-side [data-testid=last-msg-status],#pane-side [data-testid=cell-frame-secondary],#main .message-in .copyable-text,#main .message-out .copyable-text,footer [contenteditable]) *{color:inherit!important;opacity:1!important}
+/* Classified chats: struck out in the list, and nothing of them in the conversation until the identity is confirmed. */
+[data-koro-sealed] :is(span,[data-testid=cell-frame-secondary],div[title]){background:var(--k-text)!important;color:transparent!important;border-radius:1px}
+[data-koro-sealed] :is(span,div) *{color:transparent!important}
+[data-koro-sealed] img{filter:brightness(0)!important}
+[data-koro-sealed] span[title]{position:relative}
+[data-koro-gone]{visibility:hidden!important;pointer-events:none!important}
+html.koro-sealed #main>*{visibility:hidden!important}
+[data-koro-cipher]{outline:2px dashed var(--k-accent)!important;outline-offset:3px;cursor:pointer!important}

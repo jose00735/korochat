@@ -24,6 +24,8 @@ fn send(load: WebResourceLoad, reply: Reply) {
 }
 
 struct Inner {
+    /// Opened with the duress PIN: there are no chats, and the lock cannot be changed.
+    cover: AtomicBool,
     proxy: Mutex<EventLoopProxy<Event>>,
     open: AtomicBool,
     /// Grows with each lock: an answer begun before it is not given after it.
@@ -48,7 +50,7 @@ impl Api {
             eprintln!("korochat: library.json: {e}");
             std::process::exit(1)
         });
-        let inner = Arc::new(Inner { proxy: Mutex::new(proxy.clone()), open: AtomicBool::new(false), times: AtomicU64::new(0), library: Mutex::new(library), chats: Mutex::default() });
+        let inner = Arc::new(Inner { cover: AtomicBool::new(false), proxy: Mutex::new(proxy.clone()), open: AtomicBool::new(false), times: AtomicU64::new(0), library: Mutex::new(library), chats: Mutex::default() });
         // "Lock now" from a phone.
         let p = proxy.clone();
         std::thread::spawn(move || {
@@ -136,7 +138,7 @@ fn number(q: &Query, k: &str) -> Option<usize> {
 
 fn door(inner: &Inner, what: &str, q: &Query) -> Result<Value, String> {
     let open = inner.open.load(Ordering::SeqCst);
-    let opened = |v: Value, good: bool| { if good { inner.open.store(true, Ordering::SeqCst) } Ok(v) };
+    let opened = |mut v: Value, good: bool| { if good { inner.cover.store(v["cover"] == true, Ordering::SeqCst); if let Some(o) = v.as_object_mut() { o.remove("cover"); } inner.open.store(true, Ordering::SeqCst) } Ok(v) };
     let one = |k: &str| json!({ k: get(q, k) });
     match what {
         "status" => {
@@ -144,7 +146,8 @@ fn door(inner: &Inner, what: &str, q: &Query) -> Result<Value, String> {
             // Before a phone or a PIN is set there is nothing to ask for.
             if v["set"] == false { inner.open.store(true, Ordering::SeqCst) }
             let open = inner.open.load(Ordering::SeqCst);
-            if !open { v["names"] = json!([]) }
+            let cover = inner.cover.load(Ordering::SeqCst);
+            if !open || cover { v["names"] = json!([]); v["duress"] = false.into() }
             v["overlay"] = Value::Null;
             v["open"] = open.into();
             Ok(v)
@@ -155,6 +158,7 @@ fn door(inner: &Inner, what: &str, q: &Query) -> Result<Value, String> {
         "pin" => { let v = agent::call("pin", &json!({ "id": get(q, "id"), "pin": get(q, "pin") }))?; let good = v["open"] == true; opened(v, good) }
         // Changing who may open it: only from inside.
         _ if !open => Err("locked".into()),
+        _ if inner.cover.load(Ordering::SeqCst) => Err("later".into()),
         "pair" => {
             let link = agent::call("pair", &json!({}))?["link"].as_str().unwrap_or("").to_string();
             let code = qrcode::QrCode::new(&link).map_err(|e| e.to_string())?;
@@ -163,7 +167,7 @@ fn door(inner: &Inner, what: &str, q: &Query) -> Result<Value, String> {
         }
         "pairing" => agent::call("pairing", &json!({})),
         "unpair" => agent::call("unpair", &one("id")),
-        "set-pin" => agent::call("set-pin", &one("pin")),
+        "set-pin" | "set-duress" => agent::call(what, &one("pin")),
         "overlay" => Ok(json!({ "key": agent::call("status", &json!({}))?["overlay"] })),
         _ => Err("unknown".into()),
     }
@@ -204,7 +208,15 @@ fn answer(inner: &Inner, what: &str, q: &Query) -> Result<Reply, String> {
         let f = c.file(number(q, "i").ok_or("missing")?).ok_or("missing")?;
         Ok((c, f))
     };
+    if inner.cover.load(Ordering::SeqCst) { return if what == "chats" { Ok(text(json!([]))) } else if what == "lock-now" { let _ = hold(&inner.proxy).send_event(Event::Lock); Ok(text(json!({}))) } else { Err("later".into()) } }
     Ok(text(match what {
+        // Only these two addresses, never one that comes from a chat.
+        "web" => {
+            let to = if get(q, "to") == "install" { format!("http://127.0.0.1:{}/korochat.user.js", agent::port()) } else { "https://web.whatsapp.com/".into() };
+            let mut c = Command::new("xdg-open").arg(to).spawn().map_err(io)?;
+            std::thread::spawn(move || c.wait());
+            json!({})
+        }
         "copy" => {
             use std::io::Write;
             let mut c = Command::new("wl-copy").stdin(std::process::Stdio::piped()).spawn().map_err(|_| "wl-copy")?;

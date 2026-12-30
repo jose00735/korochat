@@ -7,8 +7,8 @@ test = sys.argv[2:4] if sys.argv[1:2] == ["--test"] else None
 version = re.search(r'^version = "(.+)"', open("../Cargo.toml").read(), re.M)[1]
 read = lambda f: open("src/" + f).read()
 site = test[0] + "/*" if test else "https://web.whatsapp.com/*"
-skins = "".join(read("skins/" + f) for f in sorted(os.listdir("src/skins")))
-css = f"globalThis.korochatCSS = {json.dumps({'panel': read('panel.css')})};\n"
+skins = [json.loads(read("skins/" + f)) for f in sorted(os.listdir("src/skins"))]
+css = f"globalThis.korochatCSS = {json.dumps({'panel': read('panel.css')})};\nglobalThis.korochatSkins = {json.dumps(skins, ensure_ascii=False)};\n"
 port = lambda s: s.replace("47322", test[1]) if test else s
 out = "dist/test" if test else "dist/extension"
 shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
@@ -18,11 +18,11 @@ manifest = {
     "background": {"service_worker": "background.js", "scripts": ["background.js"]},
     "content_scripts": [
         {"matches": [site], "js": ["page.js"], "run_at": "document_start", "world": "MAIN"},
-        {"matches": [site], "js": ["css.js", "io-extension.js", "guide.js", "overlay.js"], "css": ["hide.css", "skins.css"], "run_at": "document_start"}],
+        {"matches": [site], "js": ["css.js", "io-extension.js", "guide.js", "cipher.js", "overlay.js"], "css": ["hide.css", "paint.css"], "run_at": "document_start"}],
     "content_security_policy": {"extension_pages": "default-src 'self'; connect-src http://127.0.0.1:*"},
     "browser_specific_settings": {"gecko": {"id": "korochat@jose00735.github.io", "strict_min_version": "128.0", "data_collection_permissions": {"required": ["none"]}}},
 }
-files = {"manifest.json": json.dumps(manifest, indent=1, ensure_ascii=False), "css.js": css, "skins.css": skins, "hide.css": read("hide.css"), "background.js": port(read("background.js")),
+files = {"manifest.json": json.dumps(manifest, indent=1, ensure_ascii=False), "css.js": css, "paint.css": read("paint.css"), "cipher.js": read("cipher.js"), "hide.css": read("hide.css"), "background.js": port(read("background.js")),
          "page.js": read("page.js"), "io-extension.js": read("io-extension.js"), "overlay.js": read("overlay.js"), "guide.js": read("guide.js")}
 for n, t in files.items(): open(f"{out}/{n}", "w").write(t)
 for s in (48, 128): subprocess.run(["rsvg-convert", "-w", str(s), "../packaging/korochat.svg", "-o", f"{out}/icon{s}.png"], check=True)
@@ -44,5 +44,5 @@ if not test:
 // @connect     127.0.0.1
 // ==/UserScript==
 """
-    open("dist/korochat.user.js", "w").write(head + f"GM_addStyle({json.dumps(read('hide.css') + skins)});\n" + css + read("page.js") + read("io-script.js") + read("guide.js") + read("overlay.js"))
+    open("dist/korochat.user.js", "w").write(head + f"GM_addStyle({json.dumps(read('hide.css') + read('paint.css'))});\n" + css + read("page.js") + read("io-script.js") + read("guide.js") + read("cipher.js") + read("overlay.js"))
 print("overlay/" + out)

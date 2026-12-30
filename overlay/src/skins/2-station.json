@@ -1,0 +1,3 @@
+{"id":"station","name":"Estación","paint":true,"radius":"3px","font":"\"Noto Sans\",Roboto,sans-serif",
+ "light":{"bg":"#f4f6f8","head":"#dde3ea","hover":"#e6ebf1","line":"#bdc8d4","text":"#121c2b","dim":"#4d5d72","accent":"#1c3d73","on":"#ffffff","in":"#ffffff","out":"#cfdef5","wall":"#e3e8ee","danger":"#a8232f"},
+ "dark":{"bg":"#0d1117","head":"#151b25","hover":"#1f2937","line":"#2b3648","text":"#dfe6f1","dim":"#97a3b7","accent":"#f2b61f","on":"#14100a","in":"#151b25","out":"#1c3d73","wall":"#07090d","danger":"#ff9c8f"}}

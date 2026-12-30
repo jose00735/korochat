@@ -35,7 +35,12 @@ pub struct Keys {
     pub phones: Vec<Phone>,
     #[serde(default)]
     pub pin: Option<String>,
+    /// The PIN to give when forced to: it opens, without what is classified.
+    #[serde(default)]
+    pub duress: Option<String>,
 }
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Pin { Real, Duress }
 
 pub fn random(n: usize) -> String {
     let mut b = vec![0; n];
@@ -55,7 +60,7 @@ impl Keys {
         match std::fs::read(Self::file()) {
             Ok(b) => serde_json::from_slice(&b).map_err(io::Error::other),
             Err(e) if e.kind() == io::ErrorKind::NotFound => {
-                let k = Keys { pc: random(9), window: random(24), overlay: random(24), phones: vec![], pin: None };
+                let k = Keys { pc: random(9), window: random(24), overlay: random(24), phones: vec![], pin: None, duress: None };
                 k.save()?;
                 Ok(k)
             }
@@ -69,18 +74,22 @@ impl Keys {
     pub fn is_set(&self) -> bool {
         !self.phones.is_empty() || self.pin.is_some()
     }
-    pub fn set_pin(&mut self, pin: &str) -> Result<(), String> {
-        if pin.chars().count() < 6 {
-            return Err("short".into());
-        }
+    /// `duress`: the other one. They may not be the same.
+    pub fn set_pin(&mut self, pin: &str, duress: bool) -> Result<(), String> {
+        if pin.chars().count() < 6 { return Err("short".into()) }
+        if self.which(pin).is_some_and(|w| (w == Pin::Duress) != duress) { return Err("same".into()) }
         let mut salt = [0; 16];
         getrandom::fill(&mut salt).map_err(|e| e.to_string())?;
         let salt = SaltString::encode_b64(&salt).map_err(|e| e.to_string())?;
-        self.pin = Some(argon2::Argon2::default().hash_password(pin.as_bytes(), &salt).map_err(|e| e.to_string())?.to_string());
+        let hash = Some(argon2::Argon2::default().hash_password(pin.as_bytes(), &salt).map_err(|e| e.to_string())?.to_string());
+        if duress { self.duress = hash } else { self.pin = hash }
         Ok(())
     }
-    pub fn is_pin(&self, pin: &str) -> bool {
-        self.pin.as_deref().and_then(|p| PasswordHash::new(p).ok()).is_some_and(|h| argon2::Argon2::default().verify_password(pin.as_bytes(), &h).is_ok())
+    /// Both are always looked at, so that the time it takes does not tell which one it was.
+    pub fn which(&self, pin: &str) -> Option<Pin> {
+        let is = |h: &Option<String>| h.as_deref().and_then(|p| PasswordHash::new(p).ok()).is_some_and(|h| argon2::Argon2::default().verify_password(pin.as_bytes(), &h).is_ok());
+        let (real, duress) = (is(&self.pin), is(&self.duress));
+        if real { Some(Pin::Real) } else if duress { Some(Pin::Duress) } else { None }
     }
 }
 
@@ -128,10 +137,14 @@ mod tests {
     }
     #[test]
     fn pin() {
-        let mut k = Keys { pc: "".into(), window: "".into(), overlay: "".into(), phones: vec![], pin: None };
-        assert!(!k.is_set() && !k.is_pin(""));
-        assert!(k.set_pin("12345").is_err());
-        k.set_pin("ñandú 9").unwrap();
-        assert!(k.is_set() && k.is_pin("ñandú 9") && !k.is_pin("nandu 9") && !k.is_pin(""));
+        let mut k = Keys { pc: "".into(), window: "".into(), overlay: "".into(), phones: vec![], pin: None, duress: None };
+        assert!(!k.is_set() && k.which("").is_none());
+        assert!(k.set_pin("12345", false).is_err());
+        k.set_pin("ñandú 9", false).unwrap();
+        assert_eq!((k.is_set(), k.which("ñandú 9"), k.which("nandu 9"), k.which("")), (true, Some(Pin::Real), None, None));
+        assert!(k.set_pin("ñandú 9", true).is_err());
+        k.set_pin("otro 77", true).unwrap();
+        assert_eq!((k.which("otro 77"), k.which("ñandú 9")), (Some(Pin::Duress), Some(Pin::Real)));
+        assert!(k.set_pin("otro 77", false).is_err());
     }
 }

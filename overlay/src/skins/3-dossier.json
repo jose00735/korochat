@@ -1,0 +1,3 @@
+{"id":"dossier","name":"Expediente","paint":true,"radius":"2px","font":"\"Courier Prime\",\"Liberation Mono\",\"Noto Sans Mono\",monospace",
+ "light":{"bg":"#e9dcbd","head":"#d9c79c","hover":"#dfcfa8","line":"#b9a677","text":"#2a2318","dim":"#655738","accent":"#9c2118","on":"#fff6e6","in":"#f6eed9","out":"#dbe0c4","wall":"#cdbb91","danger":"#9c2118"},
+ "dark":{"bg":"#1d0e0d","head":"#2b1412","hover":"#381a17","line":"#4d2723","text":"#f2d9cf","dim":"#c09488","accent":"#ff5a45","on":"#1d0503","in":"#2b1412","out":"#4a1d18","wall":"#120706","danger":"#ff8d7e"}}

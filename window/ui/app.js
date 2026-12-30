@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const MONTHS = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' ');
-const ERR = {missing:'No encuentro ese archivo. ¿La copia se movió de carpeta?', 'no-player':'Para oír audios instala ffmpeg o mpv.', unsafe:'Ese tipo de archivo puede traer un programa: korochat no lo abre. Puedes guardarlo.', short:'El PIN necesita al menos 6 caracteres.'};
+const ERR = {missing:'No encuentro ese archivo. ¿La copia se movió de carpeta?', 'no-player':'Para oír audios instala ffmpeg o mpv.', unsafe:'Ese tipo de archivo puede traer un programa: korochat no lo abre. Puedes guardarlo.', later:'No está disponible ahora.', same:'Los dos PIN deben ser distintos.', short:'El PIN necesita al menos 6 caracteres.'};
 let shut = true, asking = 0, chats = [], C = null, from = 0, to = 0, busy = false, kind = '';
 
 async function api(what, q = {}) {
@@ -51,7 +51,8 @@ async function gate() {
 }
 function opened() {
   asking++; id = ''; shut = false; document.body.classList.remove('shut'); $('gform').hidden = true; $('gpin').value = '';
-  run(async () => { await home(); if (C) await show(C.id, C.at); })();
+  $('chat').hidden = !!C || $('chat').hidden;
+  run(async () => { await home(); if (C && chats.some(c => c.id === C.id)) return show(C.id, C.at); C = null; $('who').textContent = ''; $('chat').hidden = true; $('none').hidden = false; })();
 }
 $('gusepin').onclick = () => { $('gform').hidden = false; $('gusepin').hidden = true; $('gpin').focus(); };
 $('gform').onsubmit = e => { e.preventDefault(); run(async () => {
@@ -62,7 +63,8 @@ $('gform').onsubmit = e => { e.preventDefault(); run(async () => {
 })(); };
 
 /* ---------- list ---------- */
-async function home() { chats = await api('chats'); list(); }
+async function home() { chats = await api('chats'); list(); const s = await api('lock/status'); $('g1').textContent = s.set ? [s.phones ? 'Huella del teléfono' : '', s.pin ? 'PIN' : ''].filter(Boolean).join(' y ') + ' listo.' : 'Falta poner un PIN o vincular tu teléfono.'; }
+$('guard').onclick = e => { const b = e.target.closest('[data-s]'); if (b) run({lock:lockset, install:() => api('web', {to:'install'}), open:() => api('web', {to:'open'}), key:overlayKey}[b.dataset.s])(); };
 function list() {
   const q = plain($('hq').value);
   $('chats').innerHTML = chats.filter(c => plain(c.title).includes(q)).map(c => `<button class="chat${C && C.id === c.id ? ' on' : ''}" data-id="${c.id}"><span class="av" style="background:${COLORS[hash(c.title) % 10]}">${esc([...c.title][0] || '#')}</span><span class="mid"><b>${esc(c.title)}</b><small>${esc(c.preview || num(c.count) + ' mensajes')}</small></span><time>${short(c.last)}</time></button>`).join('');
@@ -204,6 +206,7 @@ async function lockset() {
   panel(`<h2>Bloqueo</h2><p>korochat se cierra tras 30 segundos sin uso. Se abre con la huella de tu teléfono, por el Wi-Fi de la casa.</p>${s.set ? '' : '<p><b>Aún no hay teléfono ni PIN, así que no se bloquea.</b></p>'}
   <h3>Teléfonos</h3>${s.names.map(p => `<div class="line"><span>${esc(p.name)}</span><button class="bad" data-x="unpair" data-v="${esc(p.id)}">Quitar</button></div>`).join('') || '<p>Ninguno.</p>'}<button class="main" data-x="pair">Vincular un teléfono</button>
   <h3>PIN de respaldo</h3><p>Sirve si el teléfono no está a mano. Mínimo 6 caracteres.</p><div class="line"><input id="newpin" type="password" placeholder="${s.pin ? 'PIN nuevo' : 'PIN'}"><button data-x="pin">Guardar</button>${s.pin ? '<button class="bad" data-x="nopin">Quitar</button>' : ''}</div>
+  ${s.pin ? `<h3>PIN de coacción</h3><p>Para cuando te obligan a abrir: entra igual, pero sin los chats clasificados de WhatsApp Web y sin los chats de esta ventana.</p><div class="line"><input id="newduress" type="password" placeholder="${s.duress ? 'Otro PIN de coacción' : 'Distinto del verdadero'}"><button data-x="duress">Guardar</button>${s.duress ? '<button class="bad" data-x="noduress">Quitar</button>' : ''}</div>` : ''}
   <h3>WhatsApp Web</h3><p>El mismo bloqueo, dentro de la pestaña de WhatsApp Web.</p><button data-x="key">Copiar la clave para WhatsApp Web</button>
   <p>Este bloqueo protege la ventana. Las copias en el disco siguen sin cifrar.</p>`);
 }
@@ -227,6 +230,8 @@ const X = {
   forget: async (v, b) => { if (b.dataset.sure) { await api('forget', {id:C.id}); C = null; X.close(); $('chat').hidden = true; $('none').hidden = false; await home(); } else { b.dataset.sure = 1; b.textContent = 'Pulsa otra vez para quitarlo'; } },
   unpair: async v => { await api('lock/unpair', {id:v}); await lockset(); }, pair,
   pin: async () => { await api('lock/set-pin', {pin:$('newpin').value || '-'}); toast('PIN guardado'); await lockset(); },
+  duress: async () => { await api('lock/set-duress', {pin:$('newduress').value || '-'}); toast('PIN de coacción guardado'); await lockset(); },
+  noduress: async () => { await api('lock/set-duress', {pin:''}); await lockset(); },
   nopin: async () => { await api('lock/set-pin', {pin:''}); await lockset(); },
 };
 async function change(q) { await api('change', {id:C.id, ...q}); X.close(); await home(); await show(C.id, C.at); }

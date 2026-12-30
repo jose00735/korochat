@@ -51,7 +51,21 @@ struct State {
 /// Left alone this long, it closes.
 const IDLE: Duration = Duration::from_secs(30);
 
+/// Is the desktop dark? None: it does not say.
+fn dark() -> Option<bool> {
+    let conf = std::env::var_os("XDG_CONFIG_HOME").map(std::path::PathBuf::from).or_else(|| Some(std::path::PathBuf::from(std::env::var_os("HOME")?).join(".config")))?;
+    let text = std::fs::read_to_string(conf.join("kdeglobals")).ok()?;
+    let part = text.split("[Colors:Window]").nth(1)?.split("\n[").next()?;
+    let line = part.lines().find_map(|l| l.strip_prefix("BackgroundNormal="))?;
+    let c: Vec<u32> = line.split(',').filter_map(|n| n.trim().parse().ok()).collect();
+    (c.len() >= 3).then(|| c[0] * 3 + c[1] * 6 + c[2] < 1280)
+}
+
 impl State {
+    fn look(&self) {
+        let now = dark().unwrap_or(false);
+        if let Some(v) = &*self.webview.borrow() { v.evaluate_javascript(format!("document.documentElement.dataset.theme='{}'", if now { "dark" } else { "light" }), |_| ()) }
+    }
     fn lock(&self) {
         if self.api.lock() && let Some(v) = &*self.webview.borrow() { v.evaluate_javascript("closed()", |_| ()) }
     }
@@ -108,6 +122,7 @@ impl ApplicationHandler<Event> for App {
             Event::Wake => {}
             Event::Lock => s.lock(),
             Event::Tick => {
+                s.look();
                 let now = SystemTime::now();
                 let slept = now.duration_since(s.ticked.replace(now)).is_ok_and(|d| d > Duration::from_secs(8));
                 if s.api.playing() || !s.api.is_open() { s.used.set(Instant::now()) }
