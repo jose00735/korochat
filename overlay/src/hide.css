@@ -1,0 +1,10 @@
+/* What is hidden on WhatsApp Web. Several names for each thing, because WhatsApp changes them. */
+html.koro-shut body{filter:blur(30px)!important;pointer-events:none!important;user-select:none!important}
+html.koro-shut{overflow:hidden!important}
+.koro-names #pane-side [role=gridcell] span[title],.koro-names #pane-side [data-testid=cell-frame-title],.koro-names #main header span[dir=auto],.koro-names #main [data-testid=author]{filter:blur(7px)}
+.koro-photos #pane-side img,.koro-photos header img,.koro-photos #main [data-testid=group-chat-profile-picture] img{filter:blur(9px)}
+.koro-previews #pane-side [data-testid=last-msg-status],.koro-previews #pane-side [data-testid=cell-frame-secondary]{filter:blur(7px)}
+.koro-messages #main .message-in .copyable-text,.koro-messages #main .message-out .copyable-text,.koro-messages #main [data-testid=msg-container]{filter:blur(8px)}
+.koro-media #main [data-id] img:not([data-plain-text]),.koro-media #main [data-id] video,.koro-media #main [data-id] canvas{filter:blur(18px)}
+.koro-writing footer [contenteditable]{filter:blur(6px)}
+.koro-hover #pane-side [role=listitem]:hover *,.koro-hover #pane-side [role=row]:hover *,.koro-hover header:hover *,.koro-hover #main [data-id]:hover *,.koro-hover footer:hover *{filter:none!important}
