@@ -971,7 +971,7 @@ dependencies = [
 
 [[package]]
 name = "korochat"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "euclid",
  "http",
@@ -986,7 +986,7 @@ dependencies = [
 
 [[package]]
 name = "korochat-agent"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "korochat-core",
  "libc",
@@ -996,7 +996,7 @@ dependencies = [
 
 [[package]]
 name = "korochat-core"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "argon2",
  "base64",

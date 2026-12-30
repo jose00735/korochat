@@ -1,4 +1,4 @@
-/* Made by hide.py: what is hidden on WhatsApp Web, as blur or as a censor's ink. Several names for each thing, because WhatsApp changes them. */
+/* What is hidden on WhatsApp Web, as blur or as a censor's ink. Several names for each thing, because WhatsApp changes them. */
 html.koro-shut body,html.koro-veil body{filter:blur(30px)!important;user-select:none!important}
 html.koro-shut body{pointer-events:none!important}
 html.koro-shut{overflow:hidden!important}

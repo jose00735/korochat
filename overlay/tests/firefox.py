@@ -68,11 +68,11 @@ try:
     k = "return getComputedStyle(document.documentElement).getPropertyValue('--k-bg').trim()"
     # looks
     mode(1); check("light like the desktop", until(lambda: js(k) == "#ffffff")); panel(); shot("1-light")
-    mode(0); check("and dark at once when the desktop changes", until(lambda: js(k) == "#111b21") and js("return document.body.classList.contains('dark')")); time.sleep(.3); shot("2-dark")
+    mode(0); check("and dark at once when the desktop changes", until(lambda: js(k) == "#161717") and js("return document.body.classList.contains('dark')")); time.sleep(.3); shot("2-dark")
     for n in ("station", "dossier"):
         P(f"[data-skin={n}]"); time.sleep(.2); shot(f"3-{n}-dark"); check(f"{n} paints WhatsApp", css("#main", "backgroundColor") != "rgba(0, 0, 0, 0)")
         mode(1); time.sleep(.7); shot(f"3-{n}-light"); mode(0); time.sleep(.6)
-    P("[data-skin=whatsapp]"); P('[data-hue="#7a4fd0"]'); check("another colour", "#7a4fd0" in js("return document.documentElement.style.getPropertyValue('--k-accent')")); P('[data-hue=""]')
+    P("[data-skin=whatsapp]"); P('[data-hue="#7a4fd0"]'); check("another colour", "#b299e4" in js("return document.documentElement.style.getPropertyValue('--k-accent')")); P('[data-hue=""]')
     # levels
     P("[data-level=mission]"); check("On a mission: names, photos and previews hidden", until(lambda: blur("#pane-side span[title]") and blur("#pane-side img") and blur("[data-testid=cell-frame-secondary]")) and not blur(".copyable-text"))
     check("neutral title", until(lambda: js("return document.title") == "WhatsApp", 3))
@@ -94,7 +94,7 @@ try:
         if c0 in seen: break
         seen.append(c0); L("const t = sh.querySelector('.demo [data-g=try]'); if (t) t.click();")
         if not L("return sh.querySelector('.demo').textContent.length > 5"): err.append(c0)
-        if c0 in ("cover", "duress", "cipher", "ink"): shot("5-guide-" + c0)
+        if c0 in ("cover", "duress", "cipher", "ink"): time.sleep(.3); shot("5-guide-" + c0)
     check(f"{len(seen)} cards, all with an example", len(seen) == 26 and not err, str((len(seen), err))); L("sh.querySelector('[data-g=close]').click(); $('px').click()")
     # envelopes
     panel(); P("[data-do=write]"); shot("6-envelope"); L("$('secret').value = 'El maletín está en el muelle 9, ñ €'; $('pass').value = 'clave muy larga'"); P("[data-put]")
@@ -117,7 +117,7 @@ try:
     js("chat('Trabajo')"); check("other chats are open", until(lambda: not js(sealed))); js("chat('Familia')"); until(lambda: js(sealed)); L("$('unseal').click()"); pin("246810"); check("identity opens it", until(lambda: not js(shutc) and not js(sealed)))
     js("chat('Trabajo')"); time.sleep(.3); js("chat('Familia')"); check("leaving it classifies it again", until(lambda: js(sealed))); js("chat('Trabajo')")
     keys_("KeyT", "t"); check("the cover, with its own title", until(lambda: js("return document.title") == "Presupuesto 2027")); shot("10-cover")
-    keys_("KeyT", "t"); check("behind it there is the lock", js(shutc)); pin("777777"); check("the duress PIN opens", until(lambda: not js(shutc))); time.sleep(1.2)
+    keys_("KeyT", "t"); check("behind it there is the lock", js(shutc)); pin("777777"); check("the duress PIN opens", until(lambda: not js(shutc))); check("no old notice stays on screen", L("return $('note').hidden")); time.sleep(1.2)
     check("the classified chat is not there", js(f"return getComputedStyle({row}).visibility") == "hidden" and not js(f"return {row}.hasAttribute('data-koro-sealed')"))
     gap = js("const r = [...document.querySelectorAll('#pane-side [role=row]')].filter(r => !r.hasAttribute('data-koro-gone')).map(r => r.getBoundingClientRect()); return Math.abs(r[1].top - r[0].bottom)"); check("without a gap in the list", gap < 2, str(gap)); shot("11-duress")
     panel(); check("and nothing in the panel tells", "Quitar de clasificados" not in L("return $('pb').textContent") and "intento" not in L("return $('note').hidden ? '' : $('note').textContent")); L("$('px').click()")

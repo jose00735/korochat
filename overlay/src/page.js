@@ -1,8 +1,10 @@
 // Runs among the page's own code, before it: what WhatsApp may ask of the browser. Everything is closed until the settings arrive.
 (() => {
   'use strict';
-  const W = typeof unsafeWindow === 'undefined' ? window : unsafeWindow;
+  // In a userscript only this is the page's own window: what is changed on another view of it, the page never sees.
+  const W = window.wrappedJSObject || (typeof unsafeWindow === 'undefined' ? window : unsafeWindow);
   const give = typeof exportFunction === 'function' ? f => exportFunction(f, W) : f => f;
+  const plain = o => typeof cloneInto === 'function' ? cloneInto(o, W) : o; // something that the page may read
   const no = {camera:true, mic:true, location:true, notify:true, rtc:true, clip:true, screen:true};
   document.addEventListener('korochat-rules', e => { try { const r = JSON.parse(e.detail); for (const k in no) if (k in r) no[k] = !!r[k]; } catch {} });
   const said = what => document.dispatchEvent(new CustomEvent('korochat-blocked', {detail:what}));
@@ -12,16 +14,16 @@
   wrap(M, 'getUserMedia', function (old, a) {
     const c = a[0] || {}, bad = (c.video && no.camera && 'camera') || (c.audio && no.mic && 'mic');
     if (bad) { said(bad); return denied(); }
-    return old.apply(this, a);
+    return Reflect.apply(old, this, a);
   });
-  wrap(M, 'getDisplayMedia', function (old, a) { if (no.screen) { said('screen'); return denied(); } return old.apply(this, a); });
+  wrap(M, 'getDisplayMedia', function (old, a) { if (no.screen) { said('screen'); return denied(); } return Reflect.apply(old, this, a); });
   const G = W.Geolocation && W.Geolocation.prototype;
-  for (const n of ['getCurrentPosition', 'watchPosition']) wrap(G, n, function (old, a) { if (!no.location) return old.apply(this, a); said('location'); if (typeof a[1] === 'function') a[1]({code:1, message:'Blocked by korochat'}); return 0; });
-  for (const n of ['read', 'readText']) wrap(W.Clipboard && W.Clipboard.prototype, n, function (old, a) { if (no.clip) { said('clip'); return denied(); } return old.apply(this, a); });
+  for (const n of ['getCurrentPosition', 'watchPosition']) wrap(G, n, function (old, a) { if (!no.location) return Reflect.apply(old, this, a); said('location'); if (typeof a[1] === 'function') a[1](plain({code:1, PERMISSION_DENIED:1, message:'Blocked by korochat'})); return 0; });
+  for (const n of ['read', 'readText']) wrap(W.Clipboard && W.Clipboard.prototype, n, function (old, a) { if (no.clip) { said('clip'); return denied(); } return Reflect.apply(old, this, a); });
   // Calls reveal the address of the house to the other side: without this there are none.
-  wrap(W.RTCPeerConnection && W.RTCPeerConnection.prototype, 'setLocalDescription', function (old, a) { if (no.rtc) { said('rtc'); return denied(); } return old.apply(this, a); });
+  wrap(W.RTCPeerConnection && W.RTCPeerConnection.prototype, 'setLocalDescription', function (old, a) { if (no.rtc) { said('rtc'); return denied(); } return Reflect.apply(old, this, a); });
   // A notification says who and what on the screen, also when it is locked: it says only that there is something.
-  const quiet = a => no.notify ? ['WhatsApp', {body:'Mensaje nuevo', tag:'korochat', silent:!!(a[1] && a[1].silent)}] : a;
-  wrap(W.ServiceWorkerRegistration && W.ServiceWorkerRegistration.prototype, 'showNotification', function (old, a) { return old.apply(this, quiet(a)); });
+  const quiet = a => no.notify ? ['WhatsApp', plain({body:'Mensaje nuevo', tag:'korochat', silent:!!(a[1] && a[1].silent)})] : a;
+  wrap(W.ServiceWorkerRegistration && W.ServiceWorkerRegistration.prototype, 'showNotification', function (old, a) { return Reflect.apply(old, this, quiet(a)); });
   if (W.Notification && typeof exportFunction !== 'function') W.Notification = new Proxy(W.Notification, {construct:(T, a) => new T(...quiet(a))});
 })();

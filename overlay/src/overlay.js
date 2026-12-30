@@ -44,9 +44,10 @@
   /* ---------- looks: they follow KoroUI, which tells the whole desktop whether it is light or dark ---------- */
   const night = matchMedia('(prefers-color-scheme:dark)');
   function look() {
-    const k = SKINS.find(s => s.id === S.skin) || SKINS[0], dark = S.mode === 'auto' ? night.matches : S.mode === 'dark', t = dark ? k.dark : k.light;
-    for (const n in t) root.style.setProperty('--k-' + n, t[n]);
-    if (S.hue) { root.style.setProperty('--k-accent', dark ? `color-mix(in srgb,${S.hue} 58%,#fff)` : S.hue); root.style.setProperty('--k-on', dark ? '#0b0b0b' : '#fff'); }
+    const k = SKINS.find(s => s.id === S.skin) || SKINS[0], dark = S.mode === 'auto' ? night.matches : S.mode === 'dark', t = {...(dark ? k.dark : k.light)};
+    const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    if (S.hue) { t.accent = dark ? '#' + rgb(S.hue).map(v => Math.round(v * .58 + 255 * .42).toString(16).padStart(2, '0')).join('') : S.hue; t.on = dark ? '#0b0b0b' : '#ffffff'; }
+    for (const n in t) { root.style.setProperty('--k-' + n, t[n]); root.style.setProperty(`--k-${n}-rgb`, rgb(t[n]).join(', ')); }
     root.style.setProperty('--k-radius', k.radius); root.style.setProperty('--k-font', k.font);
     if (k.paint) root.dataset.koroPaint = k.id; else delete root.dataset.koroPaint;
     host.toggleAttribute('data-dark', dark); root.dataset.koroMode = dark ? 'dark' : 'light';
@@ -64,6 +65,7 @@
   /* ---------- lock ---------- */
   function shut() {
     locked = true; decoy = false; clear = null; passes.clear(); root.classList.add('koro-shut'); W.classList.remove('done'); W.classList.add('shut'); panel(false);
+    $('note').hidden = true; clearTimeout(nt); // a notice may name what the duress PIN has to hide
     $('gh').textContent = 'Confirma tu identidad';
     document.activeElement?.blur?.(); document.querySelectorAll('video,audio').forEach(m => m.pause()); getSelection()?.removeAllRanges();
   }
