@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Nothing may be fetched or sent: the chats never leave the device. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:; media-src blob:; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#34449c" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1d29" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<title>korochat</title>
+<style>
+:root{
+  --bar:#34449c;--bar-fg:#fff;--bg:#fff;--fg:#1c1d26;--dim:#666a7c;--line:#e6e7ee;
+  --wall:#ebe9f0;--dot:#dcd9e5;--in:#fff;--out:#dbe1ff;--accent:#4254c5;--pill:#fffffff0;
+  --mark:#ffd45e;--mark-fg:#221a00;--soft:#f1f2f8;--danger:#b3261e;color-scheme:light
+}
+@media (prefers-color-scheme:dark){:root{
+  --bar:#1b1d29;--bar-fg:#eceefa;--bg:#12131b;--fg:#e8e9f2;--dim:#9a9eb3;--line:#262938;
+  --wall:#0d0e15;--dot:#191b27;--in:#232635;--out:#35418a;--accent:#94a3ff;--pill:#232635f2;
+  --mark:#e0b13c;--mark-fg:#1a1300;--soft:#1d1f2c;--danger:#ff8a80;color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);
+  font:16px/1.35 system-ui,-apple-system,Roboto,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+button,select,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.view{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+.bar{flex:none;display:flex;align-items:center;gap:2px;min-height:calc(56px + env(safe-area-inset-top));
+  padding:env(safe-area-inset-top) 4px 0;background:var(--bar);color:var(--bar-fg)}
+.bar h1{font-size:21px;margin:0 14px;flex:1}
+.ic{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;position:relative}
+.ic:active{background:#8884}
+.ic:disabled{opacity:.35}
+.ic svg,.fab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:env(safe-area-inset-bottom)}
+.av{flex:none;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:600;width:50px;height:50px;font-size:18px}
+.av.s{width:38px;height:38px;font-size:14px;border-radius:11px}
+/* home */
+.chat{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:11px 16px}
+.chat:active{background:var(--soft)}
+.chat .mid{flex:1;min-width:0;border-bottom:1px solid var(--line);padding-bottom:11px;margin-bottom:-11px}
+.chat .r1{display:flex;gap:8px;align-items:baseline}
+.chat b{flex:1;font-weight:600}
+.cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dim{color:var(--dim);font-size:14px}
+.chat time{font-size:12.5px;color:var(--dim)}
+.empty{max-width:440px;margin:0 auto;padding:36px 24px}
+.empty h2{font-size:22px;margin:0 0 8px}
+.empty ol{padding-left:22px;color:var(--dim)}
+.empty li{margin:8px 0}
+.btn{display:block;width:100%;background:var(--accent);color:var(--bg);font-weight:600;padding:13px;border-radius:12px;margin:18px 0;text-align:center}
+.btn.line{background:none;border:1px solid currentColor;color:var(--danger)}
+.note{margin:14px 16px;padding:10px 14px;border-radius:10px;background:var(--soft);font-size:14px;color:var(--dim)}
+.fab{position:absolute;display:grid;place-items:center;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:18px;
+  background:var(--accent);color:var(--bg);box-shadow:0 3px 10px #0005}
+#hq{flex:none;margin:10px 14px 4px;height:44px;border:0;border-radius:12px;padding:0 14px;background:var(--soft);outline-offset:0}
+#home .scroll{padding-bottom:96px}
+.btn.two{background:none;border:1px solid var(--accent);color:var(--accent);margin-top:-6px}
+/* chat */
+#who{flex:1;min-width:0;display:flex;gap:10px;align-items:center;text-align:left;height:52px}
+#who div{min-width:0}
+#who b{display:block;font-weight:600}
+#who small{display:block;opacity:.8;font-size:12.5px}
+#stage{flex:1;position:relative;min-height:0;background:var(--wall) radial-gradient(var(--dot) 1.5px,transparent 2px) 0 0/22px 22px}
+#sc{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;overflow-anchor:none;overscroll-behavior:contain;
+  scrollbar-width:none;padding:8px 0 calc(10px + env(safe-area-inset-bottom))}
+#sc::-webkit-scrollbar{display:none}
+.row{display:flow-root;padding:0 12px}
+.day,.sys{display:table;margin:10px auto;max-width:86%;padding:5px 12px;border-radius:9px;background:var(--pill);
+  color:var(--dim);font-size:12.8px;text-align:center;box-shadow:0 1px 1px #0001;overflow-wrap:anywhere}
+.sys{margin:5px auto}
+.b{position:relative;float:left;clear:both;max-width:82%;min-width:84px;margin-top:2px;padding:6px 10px 5px;border-radius:13px;
+  background:var(--in);box-shadow:0 1px 1px #0002;overflow-wrap:anywhere;white-space:pre-wrap;user-select:text;-webkit-user-select:text}
+.me .b{float:right;background:var(--out)}
+.first .b{margin-top:9px;border-top-left-radius:3px}
+.first.me .b{border-top-left-radius:13px;border-top-right-radius:3px}
+.nm{display:block;font-size:13.5px;font-weight:600;margin-bottom:1px}
+.tm{float:right;font-size:11.3px;color:var(--dim);margin:7px 0 -2px 10px;white-space:nowrap}
+.me .tm{color:color-mix(in srgb,var(--fg) 62%,transparent)}
+.big{font-size:42px;line-height:1.2}
+.gone{font-style:italic;color:var(--dim)}
+.b a,.res a{color:var(--accent)}
+.me .b a{color:inherit}
+.b code{font:14px/1.35 ui-monospace,monospace;background:#8882;border-radius:4px;padding:0 3px}
+mark{background:var(--mark);color:var(--mark-fg);border-radius:3px}
+.hit .b,.hit .sys{animation:hit 1.8s ease-out}
+@keyframes hit{0%,45%{box-shadow:0 0 0 3px var(--mark)}100%{box-shadow:0 0 0 3px transparent}}
+@media (prefers-reduced-motion:reduce){.hit .b{outline:2px solid var(--mark);animation:none}}
+.pic{display:block;position:relative;width:min(250px,64vw);height:min(250px,64vw);margin:1px -5px 3px;border-radius:9px;overflow:hidden;background:#8883}
+.pic img,.pic video{width:100%;height:100%;object-fit:cover;display:block}
+.pic.stk{background:none;width:140px;height:140px}
+.pic.stk img{object-fit:contain}
+.play::after{content:"";position:absolute;inset:0;margin:auto;width:52px;height:52px;border-radius:50%;
+  background:#000a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6l9 6-9 6z' fill='%23fff'/%3E%3C/svg%3E") center/32px no-repeat}
+.b audio{display:block;width:min(260px,66vw);height:44px;margin:2px 0}
+.att{display:flex;gap:9px;align-items:center;text-align:left;background:#8882;border-radius:9px;padding:9px 11px;margin:1px -4px 3px;font-size:14.5px}
+.att svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#float{position:absolute;top:8px;left:50%;transform:translateX(-50%);margin:0;pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap;box-shadow:0 1px 4px #0003}
+#float.on{opacity:1}
+#track{position:absolute;right:0;top:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:0}
+#thumb{position:absolute;right:0;width:34px;height:52px;touch-action:none;opacity:0;pointer-events:none;transition:opacity .25s}
+#thumb.on{opacity:1;pointer-events:auto}
+#thumb::after{content:"";position:absolute;right:3px;top:4px;bottom:4px;width:6px;border-radius:4px;background:var(--accent)}
+#thumb.drag::after{width:11px}
+#bub{position:absolute;right:42px;top:8px;background:var(--accent);color:var(--bg);font-weight:600;padding:7px 13px;border-radius:10px;white-space:nowrap}
+#down{width:44px;height:44px;border-radius:14px;background:var(--in);color:var(--dim);right:14px}
+/* search */
+#sbar{padding-top:0;min-height:52px}
+#sbar.top{padding-top:env(safe-area-inset-top)}
+#q{flex:1;min-width:0;height:40px;border:0;border-radius:10px;padding:0 13px;background:#fff2;color:inherit;outline-offset:0}
+#q::placeholder{color:inherit;opacity:.7}
+#q::-webkit-search-cancel-button{display:none}
+#filt{flex:none;display:flex;gap:8px;align-items:center;padding:8px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+#filt select{flex:1;min-width:0;height:38px;border:1px solid var(--line);border-radius:9px;background:var(--soft);padding:0 6px;font-size:14px}
+#nav{flex:none;display:flex;align-items:center;background:var(--bg);border-bottom:1px solid var(--line);padding-left:16px}
+#nav button.t{flex:1;text-align:left;height:44px;font-size:14px;color:var(--accent);font-weight:600}
+#results{position:absolute;inset:0;background:var(--bg);z-index:3}
+.res{display:block;width:100%;text-align:left;padding:10px 16px;border-bottom:1px solid var(--line)}
+.res:active{background:var(--soft)}
+.res span{display:flex;gap:8px;font-size:13px;color:var(--dim)}
+.res span b{flex:1}
+.res p{margin:2px 0 0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+/* info */
+.sec{padding:16px;border-bottom:8px solid var(--soft)}
+.sec h2{margin:0 0 10px;font-size:14px;color:var(--accent)}
+.kv{display:flex;align-items:center;gap:12px;min-height:44px}
+.kv span{flex:1}
+.kv select{max-width:58%;height:40px;border:1px solid var(--line);border-radius:9px;background:var(--soft);padding:0 8px}
+.pr{margin:10px 0}
+.pr div{display:flex;gap:10px;font-size:14.5px}
+.pr div b{flex:1;font-weight:500}
+.pr i{display:block;height:6px;border-radius:3px;margin-top:4px;min-width:3px}
+#gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:3px}
+#gal .pic{width:100%;height:auto;aspect-ratio:1;margin:0;border-radius:4px}
+#gal .play::after{width:34px;height:34px;background-size:22px}
+label.skip{display:flex;gap:12px;align-items:center;min-height:54px;cursor:pointer}
+label.skip input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--accent)}
+/* overlays */
+#viewer{background:#000;color:#fff;z-index:20}
+#viewer .bar{background:#000;color:#fff}
+#viewer figure{flex:1;margin:0;min-height:0;overflow:auto;display:grid;place-items:center;touch-action:pan-x pan-y pinch-zoom}
+#viewer img,#viewer video{max-width:100%;max-height:calc(100dvh - 70px);display:block}
+#sheet{position:fixed;inset:0;z-index:30;background:#0008;display:flex;align-items:flex-end;justify-content:center}
+#sheet>div{width:100%;max-width:520px;max-height:80dvh;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom))}
+#sheet h2{margin:0 0 4px;font-size:19px}
+#sheet button{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;text-align:left}
+#toast{position:fixed;z-index:40;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));margin:auto;max-width:420px;background:#2a2c3a;color:#fff;border-radius:12px;padding:12px 16px;text-align:center}
+</style>
+</head>
+<body>
+<input type="file" id="file" multiple hidden>
+<input type="file" id="dir" webkitdirectory hidden>
+
+<section class="view" id="home">
+  <header class="bar"><h1>korochat</h1><small id="prog" style="padding-right:14px"></small></header>
+  <input type="search" id="hq" autocomplete="off" spellcheck="false" hidden>
+  <div class="scroll" id="chats"></div>
+  <button class="fab" id="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+</section>
+
+<section class="view" id="chat" hidden>
+  <header class="bar" id="cbar">
+    <button class="ic" data-back><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="who"></button>
+    <label class="ic" id="cal"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg><input type="date" id="date"></label>
+    <button class="ic" id="sopen"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.7-4.7"/></svg></button>
+  </header>
+  <div id="search" hidden>
+    <div class="bar top" id="sbar">
+      <button class="ic" data-back><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <input type="search" id="q" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+      <button class="ic" id="qx"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div id="filt"><select id="fs"></select><select id="fk"></select></div>
+    <div id="nav"><button class="t" id="count"></button>
+      <button class="ic" id="older"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+      <button class="ic" id="newer"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+  </div>
+  <div id="stage">
+    <div id="sc"></div>
+    <div class="day" id="float"></div>
+    <button class="fab" id="down" hidden><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div id="track"><div id="thumb"><div id="bub" hidden></div></div></div>
+    <div class="scroll" id="results" hidden></div>
+  </div>
+</section>
+
+<section class="view" id="info" hidden>
+  <header class="bar"><button class="ic" data-back><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 class="cut" id="ititle"></h1>
+    <button class="ic" id="ren"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg></button></header>
+  <div class="scroll" id="ibody"></div>
+</section>
+
+<section class="view" id="viewer" hidden>
+  <header class="bar"><button class="ic" data-back><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="cut" style="flex:1" id="vname"></span>
+    <button class="ic" id="vsave"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button></header>
+  <figure id="vfig"></figure>
+</section>
+
+<div id="sheet" hidden><div role="dialog" aria-modal="true" id="sbody"></div></div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const ES = !/^en/i.test(navigator.language || 'es');
+document.documentElement.lang = ES ? 'es' : 'en';
+const L = ES ? {
+  same:'Ya lo tenías todo: no había nada nuevo que guardar.', skip:'No cargar multimedia', skipS:'Solo los mensajes: abre más rápido y ocupa mucho menos', skipped:'sin cargar', onlyN:n=>n+' chats, sin multimedia', savingN:(a,b)=>'Guardando '+a+' de '+b, dirB:'Abrir una carpeta', pic1:'Foto', vid1:'Video', aud1:'Audio', stk1:'Sticker', fileB:'Abrir un archivo (.txt o .zip)', pick:'¿Qué quieres abrir?', dirS:'Todos los chats de una carpeta, con sus fotos', hs:'Buscar en todos los chats', wasS:'Sticker animado', loaded:(n,m)=>n+' chats y '+m+' archivos', saving:'Puedes leer ya; estoy guardando copias más livianas. No cierres esta página.', saved:'Todo guardado en este dispositivo.', prog:(a,b)=>'Leyendo chats '+a+' de '+b,
+  add:'Abrir una copia', back:'Atrás', search:'Buscar', date:'Ir a una fecha', clear:'Borrar', older:'Anterior', newer:'Siguiente', down:'Ir al final', rename:'Cambiar nombre', save:'Guardar',
+  h:'Tus chats, para releer', s1:'En WhatsApp abre el chat, toca el menú y elige «Exportar chat».', s2:'Guarda el archivo en tu teléfono, con o sin archivos multimedia.', s3:'Ábrelo aquí: puede ser el .txt o el .zip completo.',
+  priv:'Todo se queda en este teléfono. Esta página no puede enviar nada a internet.',
+  mem:'Este navegador no deja guardar chats desde un archivo local, así que tendrás que abrir la copia cada vez.',
+  whoT:'¿Quién eres tú?', whoS:'Tus mensajes irán a la derecha.', none:'No aparezco', you:'Tú', all:'Todos', anyK:'Todo', media:'Fotos y videos', audio:'Audios', doc:'Documentos', link:'Enlaces',
+  hint:'Escribe algo o elige un filtro', no:'Sin resultados', res:n=>n===1?'1 resultado':n+' resultados', of:(a,b)=>a+' de '+b+' · ver lista',
+  today:'Hoy', yest:'Ayer', msgs:'mensajes', parts:'participantes', omit:'Multimedia no incluida', miss:'no está en la copia', edited:'editado',
+  sum:'Resumen', set:'Ajustes', gal:'Fotos y videos', from:'Desde', to:'Hasta', total:'Mensajes', fmt:'Orden de la fecha', auto:'Automático', dmy:'Día / mes', mdy:'Mes / día', del:'Eliminar este chat', delQ:'¿Eliminar este chat de korochat? El archivo original no se toca.',
+  ren:'Nombre del chat', repQ:t=>'Ya tienes «'+t+'». ¿Reemplazarlo con esta copia? (Cancelar lo agrega aparte)', bad:'No encontré mensajes de WhatsApp en ese archivo.', noTxt:'Ese .zip no contiene el .txt del chat.', zip:'No pude leer ese .zip.', big:'El chat se abrió, pero no hubo espacio para guardarlo todo.', load:'Abriendo…', chat:'Chat', err:'No se pudo abrir: '
+} : {
+  same:'You already had all of it: nothing new to save.', skip:'Skip loading media', skipS:'Messages only: opens faster and takes far less space', skipped:'not loaded', onlyN:n=>n+' chats, without media', savingN:(a,b)=>'Saving '+a+' of '+b, dirB:'Open a folder', pic1:'Photo', vid1:'Video', aud1:'Audio', stk1:'Sticker', fileB:'Open a file (.txt or .zip)', pick:'What do you want to open?', dirS:'Every chat in a folder, with its photos', hs:'Search all chats', wasS:'Animated sticker', loaded:(n,m)=>n+' chats and '+m+' files', saving:'You can read now; I am saving lighter copies. Keep this page open.', saved:'Everything is saved on this device.', prog:(a,b)=>'Reading chats '+a+' of '+b,
+  add:'Open a backup', back:'Back', search:'Search', date:'Go to a date', clear:'Clear', older:'Previous', newer:'Next', down:'Go to the end', rename:'Rename', save:'Save',
+  h:'Your chats, to read again', s1:'In WhatsApp open the chat, tap the menu and choose “Export chat”.', s2:'Save the file on your phone, with or without media.', s3:'Open it here: either the .txt or the whole .zip.',
+  priv:'Everything stays on this phone. This page cannot send anything to the internet.',
+  mem:'This browser does not let a local file store chats, so you will need to open the backup each time.',
+  whoT:'Which one is you?', whoS:'Your messages will go on the right.', none:'I’m not listed', you:'You', all:'Everyone', anyK:'Everything', media:'Photos and videos', audio:'Audio', doc:'Documents', link:'Links',
+  hint:'Type something or choose a filter', no:'No results', res:n=>n===1?'1 result':n+' results', of:(a,b)=>a+' of '+b+' · show list',
+  today:'Today', yest:'Yesterday', msgs:'messages', parts:'participants', omit:'Media not included', miss:'not in the backup', edited:'edited',
+  sum:'Summary', set:'Settings', gal:'Photos and videos', from:'From', to:'To', total:'Messages', fmt:'Date order', auto:'Automatic', dmy:'Day / month', mdy:'Month / day', del:'Delete this chat', delQ:'Delete this chat from korochat? The original file is not touched.',
+  ren:'Chat name', repQ:t=>'You already have “'+t+'”. Replace it with this backup? (Cancel adds it separately)', bad:'I found no WhatsApp messages in that file.', noTxt:'That .zip does not contain the chat .txt.', zip:'I could not read that .zip.', big:'The chat is open, but there was no room to save all of it.', load:'Opening…', chat:'Chat', err:'Could not open it: '
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const COLORS = ['#a8437a','#2f7d6b','#b0562a','#5a57c9','#2b77a8','#8a6a14','#9a3f3f','#567a2c','#7d48a8','#3d6b8a'];
+const color = i => COLORS[i % COLORS.length];
+const hash = s => { let h = 0; for (const c of s) h = (h * 31 + c.codePointAt(0)) >>> 0; return h; };
+const initials = s => { const w = s.replace(/[^\p{L}\p{N} ]/gu, '').trim().split(/\s+/); return ((([...(w[0]||'')])[0]||'#') + (([...(w[1]||'')])[0]||'')).toUpperCase(); };
+const avatar = (t, s) => `<span class="av ${s||''}" style="background:${color(hash(t))}">${esc(initials(t))}</span>`;
+const loc = navigator.language;
+const fT = new Intl.DateTimeFormat(loc, {hour:'numeric', minute:'2-digit'});
+const fD = new Intl.DateTimeFormat(loc, {day:'numeric', month:'long', year:'numeric'});
+const fS = new Intl.DateTimeFormat(loc, {day:'2-digit', month:'2-digit', year:'2-digit'});
+const fM = new Intl.DateTimeFormat(loc, {month:'short', year:'numeric'});
+const num = n => n.toLocaleString(loc);
+const dayKey = t => { const d = new Date(t); return d.getFullYear()*10000 + d.getMonth()*100 + d.getDate(); };
+function dayName(t, f = fD) {
+  const k = dayKey(t), n = new Date();
+  if (k === dayKey(n)) return L.today;
+  if (k === dayKey(new Date(n.getFullYear(), n.getMonth(), n.getDate()-1))) return L.yest;
+  return f.format(t);
+}
+let toastT;
+function toast(s, ms = 4000) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, ms); }
+
+const base = f => f.split('/').pop();
+const dirOf = p => p.includes('/') ? p.slice(0, p.lastIndexOf('/') + 1) : '';
+const at = m => (C.c.dir || '') + m.f;      // media is found next to its chat's .txt
+/* ---------- reading the export ---------- */
+const D = String.raw`(\d{1,4})([\/.\-])(\d{1,2})\2(\d{1,4})\.?,?\s+(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?(?:\s*([ap])\.?\s*m\.?)?`;
+const RX_ANDROID = new RegExp('^' + D + String.raw`\s+[-–]\s?(.*)$`, 'i');
+const RX_IOS = new RegExp(String.raw`^\[` + D + String.raw`\]\s?(.*)$`, 'i');
+const EXT = {image:'jpg jpeg png gif webp heic heif', video:'mp4 3gp mov mkv webm', audio:'opus ogg m4a mp3 aac amr wav'};
+const MIME = {jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',heic:'image/heic',heif:'image/heif',mp4:'video/mp4','3gp':'video/3gpp',mov:'video/quicktime',mkv:'video/x-matroska',webm:'video/webm',opus:'audio/ogg',ogg:'audio/ogg',m4a:'audio/mp4',mp3:'audio/mpeg',aac:'audio/aac',amr:'audio/amr',wav:'audio/wav',pdf:'application/pdf',vcf:'text/vcard',txt:'text/plain'};
+const ext = f => (f.match(/\.([^.]+)$/) || [,''])[1].toLowerCase();
+function kindOf(f) {
+  const e = ext(f);
+  if (e === 'was') return 'was';
+  if (e === 'webp') return /stk|sticker|^Media\//i.test(f) || /-WA\d+/i.test(f) ? 'sticker' : 'image';
+  for (const k in EXT) if (EXT[k].split(' ').includes(e)) return k;
+  return 'doc';
+}
+const RX_ATT_A = /^(.+\.\w{2,5}) \((?:file attached|archivo adjunto|arquivo anexado|fichier joint|file allegato|Datei angehängt|bestand bijgevoegd)\)$/i;
+const RX_ATT_I = /<[^<>:]{2,24}:\s?([^<>]+\.\w{2,5})>/;
+const RX_KORO = /(?:^|\s)\[((?:Media|Attachments)\/[^\]\n]+)\]\s?/;   // KoroMove: [Media/…/file.jpg]
+const RX_OM_A = /^<[^<>]*(?:omitted|omitid[oa]s?|ocult[oa]s?|omis|omesso|ausgeschlossen|weggelassen)[^<>]*>/i;
+const RX_OM_I = /^(image|imagen|foto|video|vídeo|audio|sticker|gif|document|documento|contact card|tarjeta de contacto|video note|nota de video)( omitted| omitid[oa])$/i;
+const RX_ED = /\s*<(?:This message was edited|Se editó este mensaje|Mensagem editada)\.?>\s*$/i;
+const RX_DEL = /^(?:This message was deleted|You deleted this message|Se eliminó este mensaje|Este mensaje fue eliminado|Eliminaste este mensaje|Mensagem apagada|Você apagou esta mensagem)\b[^\n]*$/i;
+const RX_ENC = /^(?:Messages and calls are end-to-end encrypted|Los mensajes y las llamadas están cifrados)/i;
+const URLS = /(?:https?:\/\/|www\.)[^\s<>"]+/gi;
+
+function parse(text, order) {
+  const raw = [], lines = text.split(/\r\n|\n|\r/);
+  let rx = null;
+  for (let line of lines) {
+    line = line.replace(/[\u200e\u202a-\u202e\u2066-\u2069\ufeff]/g, '');
+    let m = null;
+    const c = line.charCodeAt(0);
+    if (rx) { if (c === 91 || (c >= 48 && c <= 57)) m = rx.exec(line); }
+    else for (const r of [RX_ANDROID, RX_IOS]) if ((m = r.exec(line))) { rx = r; break; }
+    if (m) raw.push({p:m, x:m[9]});
+    else if (raw.length) raw[raw.length-1].x += '\n' + line;
+  }
+  if (!raw.length) return null;
+  const time = (p, o) => {
+    let y, mo, d;
+    if (p[1].length === 4) { y = +p[1]; mo = +p[3]; d = +p[4]; }
+    else { y = +p[4]; [d, mo] = o === 'mdy' ? [+p[3], +p[1]] : [+p[1], +p[3]]; }
+    if (y < 100) y += 2000;
+    let h = +p[5]; if (p[8]) h = h % 12 + (/p/i.test(p[8]) ? 12 : 0);
+    return new Date(y, mo-1, d, h, +p[6], +(p[7]||0)).getTime();
+  };
+  if (!order || order === 'auto') {
+    // A number over 12 settles it; otherwise the order that keeps time moving forward.
+    const a = raw.some(r => r.p[1].length < 3 && +r.p[1] > 12), b = raw.some(r => +r.p[3] > 12);
+    if (a !== b) order = a ? 'dmy' : 'mdy';
+    else {
+      const back = o => { let n = 0, l = -Infinity; for (const r of raw) { const t = time(r.p, o); if (t < l) n++; l = t; } return n; };
+      const x = back('dmy'), y = back('mdy');
+      order = x === y ? (/^en-(US|PH)/i.test(loc) ? 'mdy' : 'dmy') : x < y ? 'dmy' : 'mdy';
+    }
+  }
+  const names = [], idx = new Map(), counts = [], msgs = [];
+  for (const r of raw) {
+    let x = r.x.replace(/\s+$/, ''), s = -1;
+    const m = /^([^:\n"“«]{1,90}):(?: |$|\n)/.exec(x);
+    if (m) {
+      const body = x.slice(m[0].length);
+      if (!RX_ENC.test(body)) {
+        const n = m[1].trim();
+        if (!idx.has(n)) { idx.set(n, names.length); names.push(n); counts.push(0); }
+        s = idx.get(n); counts[s]++;
+      }
+      x = body;
+    }
+    const o = {t:time(r.p, order), s, x, k:'text'};
+    if (s >= 0) {
+      if (RX_ED.test(x)) { o.e = 1; x = x.replace(RX_ED, ''); }
+      const nl = x.indexOf('\n'), l1 = nl < 0 ? x : x.slice(0, nl), rest = nl < 0 ? '' : x.slice(nl+1);
+      let a;
+      if ((a = RX_KORO.exec(x))) { o.f = a[1]; x = (x.slice(0, a.index) + '\n' + x.slice(a.index + a[0].length)).trim(); }
+      else if ((a = RX_ATT_A.exec(l1))) { o.f = a[1]; x = rest; }
+      else if ((a = RX_ATT_I.exec(x))) { o.f = a[1].trim(); x = x.replace(a[0], '').trim(); }
+      else if ((a = RX_OM_A.exec(x))) { o.k = 'omit'; x = x.slice(a[0].length).trim(); }
+      else if ((a = RX_OM_I.exec(l1))) { o.k = 'omit'; o.w = a[1]; x = rest; }
+      else if (RX_DEL.test(x)) o.k = 'gone';
+      if (o.f) o.k = kindOf(o.f);
+      if (o.k === 'was') { o.k = 'omit'; o.w = L.wasS; }
+      o.x = x;
+    }
+    msgs.push(o);
+  }
+  return {msgs, names, counts, koro:raw[0].p[1].length === 4 && !raw[0].p[7]};
+}
+
+/* ---------- zip: only the index is read, media is unpacked when seen ---------- */
+async function openZip(file) {
+  const tail = Math.min(file.size, 65557), dv = new DataView(await file.slice(file.size - tail).arrayBuffer());
+  let e = tail - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw Error(L.zip);
+  let n = dv.getUint16(e+10, true), size = dv.getUint32(e+12, true), off = dv.getUint32(e+16, true);
+  const u64 = (v, p) => Number(v.getBigUint64(p, true));
+  if (e >= 20 && dv.getUint32(e-20, true) === 0x07064b50) {      // ZIP64: over 4 GB or 65535 files
+    const at64 = u64(dv, e-12), r = new DataView(await file.slice(at64, at64 + 56).arrayBuffer());
+    if (r.byteLength < 56 || r.getUint32(0, true) !== 0x06064b50) throw Error(L.zip);
+    n = u64(r, 32); size = u64(r, 40); off = u64(r, 48);
+  }
+  const cd = new DataView(await file.slice(off, off + size).arrayBuffer()), td = new TextDecoder(), out = new Map();
+  for (let i = 0, p = 0; i < n; i++) {
+    if (cd.getUint32(p, true) !== 0x02014b50) throw Error(L.zip);
+    const nl = cd.getUint16(p+28, true), full = td.decode(new Uint8Array(cd.buffer, p+46, nl));
+    const xl = cd.getUint16(p+30, true);
+    let c = cd.getUint32(p+20, true), o = cd.getUint32(p+42, true), n = cd.getUint32(p+24, true);
+    for (let x = p + 46 + nl; x + 4 <= p + 46 + nl + xl; x += 4 + cd.getUint16(x+2, true)) if (cd.getUint16(x, true) === 1) {
+      let q = x + 4;                                             // only the fields that overflowed are here, in this order
+      if (n === 0xffffffff) { n = u64(cd, q); q += 8; }
+      if (c === 0xffffffff) { c = u64(cd, q); q += 8; }
+      if (o === 0xffffffff) o = u64(cd, q);
+      break;
+    }
+    if (!full.endsWith('/')) out.set(full, {file, m:cd.getUint16(p+10, true), c, o, n});
+    p += 46 + nl + xl + cd.getUint16(p+32, true);
+  }
+  return out;
+}
+/* The entry's own bytes, still compressed if m is 8. */
+async function cut(z) {
+  const h = new DataView(await z.file.slice(z.o, z.o + 30).arrayBuffer());
+  if (h.byteLength < 30 || h.getUint32(0, true) !== 0x04034b50) throw Error(L.zip);
+  const a = z.o + 30 + h.getUint16(26, true) + h.getUint16(28, true);
+  return {f:z.file.slice(a, a + z.c), m:z.m};
+}
+async function unpack(z, type) {
+  if (z.key) { const v = await tx('media', 'readonly', s => s.get(z.key)); z = {f:new Blob([v.b]), m:v.m}; }
+  if (z.file) z = await cut(z);
+  if (!z.m) return z.f.slice(0, z.f.size, type);
+  if (z.m !== 8) throw Error(L.zip);
+  return new Blob([await new Response(z.f.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()], {type});
+}
+
+/* ---------- storage (falls back to memory where local files get none) ---------- */
+let db = null; const mem = {chats:new Map(), files:new Map()};
+const openDB = () => new Promise(r => {
+  try {
+    const q = indexedDB.open('baul', 3);
+    q.onupgradeneeded = () => {
+      const d = q.result, has = n => d.objectStoreNames.contains(n);
+      if (!has('chats')) d.createObjectStore('chats', {keyPath:'id'});
+      if (has('files')) d.deleteObjectStore('files');
+      // One record per photo, audio or video. The index lists what is stored without reading the files.
+      const st = has('media') ? q.transaction.objectStore('media') : d.createObjectStore('media', {keyPath:['src', 'p']});
+      if (!st.indexNames.contains('sig')) st.createIndex('sig', ['src', 'sig']);
+    };
+    q.onsuccess = () => { db = q.result; db.onversionchange = () => db.close(); r(); }; q.onerror = q.onblocked = () => r();
+  } catch { r(); }
+});
+const tx = (st, mode, f) => new Promise((ok, no) => {
+  const t = db.transaction(st, mode), q = f(t.objectStore(st));
+  t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error || q.error);
+});
+async function put(st, v) { mem[st].set(v.id, v); if (db) await tx(st, 'readwrite', s => s.put(v)); }
+async function get(st, id) { return mem[st].get(id) || (db ? await tx(st, 'readonly', s => s.get(id)) : undefined); }
+const ofSrc = src => IDBKeyRange.bound([src], [src, []]);
+/* What is already stored for a backup: path -> original size. */
+const stored = src => new Promise((ok, no) => {
+  const out = new Map(), q = db.transaction('media').objectStore('media').index('sig').openKeyCursor(ofSrc(src));
+  q.onerror = () => no(q.error);
+  q.onsuccess = () => { const c = q.result; if (!c) return ok(out); out.set(c.primaryKey[1], c.key[1]); c.continue(); };
+});
+/* Chats already read in this visit are kept parsed. */
+const parsedCache = new Map();
+function parsed(c) {
+  let e = parsedCache.get(c.id);
+  if (!e || e.text !== c.text || e.order !== c.order) e = {text:c.text, order:c.order, p:parse(c.text, c.order)};
+  parsedCache.delete(c.id); parsedCache.set(c.id, e);
+  if (parsedCache.size > 12) parsedCache.delete(parsedCache.keys().next().value);
+  return e.p;
+}
+async function drop(c) {
+  mem.chats.delete(c.id); parsedCache.delete(c.id); folded.delete(c.id); if (db) await tx('chats', 'readwrite', s => s.delete(c.id));
+  const src = c.src || c.id;               // a folder's media is shared by its chats
+  if (!(await allChats()).some(o => (o.src || o.id) === src)) { mem.files.delete(src); if (db) await tx('media', 'readwrite', s => s.delete(ofSrc(src)));
+    for (const [k, u] of urls) if (k.startsWith(src + '\n')) { urls.delete(k); u.then(URL.revokeObjectURL, () => {}); } }
+}
+async function allChats() {
+  const m = new Map(mem.chats);
+  if (db) for (const c of await tx('chats', 'readonly', s => s.getAll())) if (!m.has(c.id)) m.set(c.id, c);
+  return [...m.values()].sort((a, b) => b.last.t - a.last.t);
+}
+
+/* ---------- back button ---------- */
+const stack = [];
+try { history.replaceState({d:0}, ''); } catch {}
+function push(close) { stack.push(close); try { history.pushState({d:stack.length}, ''); } catch {} }
+function back() { if (history.state && history.state.d === stack.length && stack.length) history.back(); else if (stack.length) stack.pop()(); }
+addEventListener('popstate', e => { const d = (e.state && e.state.d) || 0; while (stack.length > d) stack.pop()(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-back]')) back(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') back(); });
+
+/* ---------- home ---------- */
+function plain(m) {
+  if (m.k === 'omit') return m.x || (m.w ? m.w : L.omit);
+  return m.x || (m.f ? ({image:'📷 ', video:'🎬 ', audio:'🎤 ', sticker:''}[m.k] ?? '📄 ') + (/^Media\//.test(m.f) && m.k !== 'doc' ? L[{image:'pic1', video:'vid1', audio:'aud1', sticker:'stk1'}[m.k]] : base(m.f)) : '');
+}
+const folded = new Map();
+let skipMedia = false;
+try { skipMedia = localStorage.getItem('skipMedia') === '1'; } catch {}
+const skipBox = () => `<label class="skip"><input type="checkbox" data-skip${skipMedia ? ' checked' : ''}><span>${L.skip}<br><span class="dim">${L.skipS}</span></span></label>`;
+document.addEventListener('change', e => {
+  if (!e.target.matches('[data-skip]')) return;
+  skipMedia = e.target.checked;
+  for (const b of document.querySelectorAll('[data-skip]')) b.checked = skipMedia;
+  try { localStorage.setItem('skipMedia', skipMedia ? '1' : ''); } catch {}
+});
+async function home() {
+  let cs = await allChats();
+  $('add').hidden = $('hq').hidden = !cs.length;
+  const total = cs.length, ts = fold($('hq').value.trim()).split(/\s+/).filter(Boolean);
+  if (ts.length) {
+    const inName = c => ts.every(t => fold(c.title).includes(t));
+    const inText = c => { const f = c.text.length === (folded.get(c.id) || {}).n ? folded.get(c.id).f : fold(c.text); folded.set(c.id, {n:c.text.length, f}); return f.split('\n').some(l => ts.every(t => l.includes(t))); };
+    const a = cs.filter(inName), names = new Set(a.map(c => c.id));
+    cs = a.concat(cs.filter(c => !names.has(c.id) && inText(c)).map(c => ({...c, hit:1})));
+  }
+  $('chats').innerHTML = (total ? cs.map(c => `<button class="chat" data-id="${esc(c.id)}"${c.hit ? ' data-hit' : ''}>${avatar(c.title)}<span class="mid"><span class="r1"><b class="cut">${esc(c.title)}</b><time>${esc(dayName(c.last.t, fS))}</time></span><span class="dim cut" style="display:block">${esc(c.last.x.replace(/\s+/g, ' ').slice(0, 120))}</span></span></button>`).join('') || `<p class="note">${L.no}</p>`
+    : `<div class="empty"><h2>${L.h}</h2><ol><li>${L.s1}</li><li>${L.s2}</li><li>${L.s3}</li></ol><button class="btn" id="add2">${L.fileB}</button>${DIRS ? `<button class="btn two" id="add3">${L.dirB}</button>` : ''}${skipBox()}<p class="dim">${L.priv}</p></div>`)
+    + (db ? '' : `<p class="note">${L.mem}</p>`);
+}
+$('chats').onclick = e => {
+  if (e.target.closest('#add2')) return $('file').click();
+  if (e.target.closest('#add3')) return $('dir').click();
+  const b = e.target.closest('.chat'); if (b) openChat(b.dataset.id).then(() => { if ('hit' in b.dataset) { $('sopen').click(); $('q').value = $('hq').value; find(); $('q').blur(); } }).catch(fail);
+};
+const DIRS = 'webkitdirectory' in document.createElement('input');
+$('add').onclick = () => {
+  $('sbody').innerHTML = `<h2>${L.pick}</h2><button data-o="file">${L.fileB}</button>${DIRS ? `<button data-o="dir"><span>${L.dirB}<br><span class="dim">${L.dirS}</span></span></button>` : ''}${skipBox()}`;
+  $('sheet').hidden = false;
+  $('sbody').onclick = e => { const b = e.target.closest('button'); if (b) { $('sheet').hidden = true; $(b.dataset.o).click(); } };
+};
+let hT; $('hq').oninput = () => { clearTimeout(hT); hT = setTimeout(home, 200); };
+$('dir').onchange = async e => { const f = [...e.target.files]; if (f.length) await loadDir(f); e.target.value = ''; };
+$('file').onchange = async e => { const f = [...e.target.files]; if (f.length) await load(f); e.target.value = ''; };
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); if (!stack.length && e.dataTransfer.files.length) load([...e.dataTransfer.files]); });
+const fail = e => { console.error(e); toast(L.err + (e && e.message || e)); };
+
+function titleFrom(name) {
+  return name.replace(/\.(txt|zip)$/i, '').replace(/\s*\(\d+\)$/, '')
+    .replace(/^(?:WhatsApp Chat (?:with|-)|Chat de WhatsApp con|Conversa do WhatsApp com)\s*/i, '').replace(/^_?chat$/i, '').trim();
+}
+async function load(files) {
+  toast(L.load, 60000);
+  try {
+    let last = null, bulk = null; const loose = [], txts = [];
+    for (const f of files) {
+      const sig = new Uint8Array(await f.slice(0, 4).arrayBuffer());
+      if (sig[0] === 0x50 && sig[1] === 0x4b && /zip|^$/i.test(ext(f.name)) ) {
+        const z = await openZip(f), names = [...z.keys()].filter(isChat);
+        if (names.length > 1) { bulk = await addMany(names.map(p => ({p, text:async () => (await unpack(z.get(p), 'text/plain')).text()})), f.name, used => ({files:used.map(p => ({p, ...z.get(p)}))}), p => z.has(p)); continue; }
+        const main = names.find(n => /^_chat\.txt$|whatsapp/i.test(base(n))) || names[0];
+        if (!main) throw Error(L.noTxt);
+        const text = await (await unpack(z.get(main), 'text/plain')).text();
+        last = await addChat(titleFrom(f.name) || titleFrom(base(main)), text, skipMedia ? null : {files:[...z].filter(([p]) => p !== main).map(([p, v]) => ({p, ...v}))}, dirOf(main)) || last;
+      } else if (/^txt$/i.test(ext(f.name)) || /^text\//.test(f.type)) txts.push(f);
+      else loose.push(f);
+    }
+    if (bulk) { await home(); report(bulk); return; }
+    if (!last && !txts.length) throw Error(L.bad);
+    for (const f of txts) last = await addChat(titleFrom(f.name), await f.text(), loose.length && !skipMedia ? {files:loose.map(f => ({p:f.name, f}))} : null) || last;
+    $('toast').hidden = $('toast').textContent === L.load ? true : $('toast').hidden;
+    await home();
+    if (last) await openChat(last);
+  } catch (e) { fail(e); home(); }
+}
+const isChat = p => /\.txt$/i.test(p) && !/(^|\/)(Media|Attachments|__MACOSX)\//.test(p);
+async function loadDir(files) {
+  toast(L.load, 60000);
+  try {
+    const all = new Map(files.map(f => [f.webkitRelativePath || f.name, f]));
+    const txts = [...all.keys()].filter(isChat).map(p => ({p, text:() => all.get(p).text()}));
+    const b = await addMany(txts, [...all.keys()][0].split('/')[0], used => ({files:used.map(p => ({p, f:all.get(p)}))}), p => all.has(p));
+    await home(); report(b);
+  } catch (e) { fail(e); home(); }
+}
+/* Many chats at once. Only media that some message mentions is kept. */
+/* What is stored is a lighter copy: photos at most 1280 px. The person's own files are never touched.
+   Stickers may be animated and browsers cannot re-encode video, so those stay as they are. */
+async function lighten(x) {
+  if (!/\.(jpe?g|png)$/i.test(x.p)) return x;
+  try {
+    const bmp = await createImageBitmap(await unpack(x, MIME[ext(x.p)])), k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
+    const f = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.6)); c.width = 0;
+    return f && f.size < x.f.size ? {p:x.p, f, m:0} : x;
+  } catch { return x; }
+}
+async function saveLight(rec) {
+  if (!db) return;
+  const sig = x => x.file ? x.n : x.f.size, have = await stored(rec.id);
+  const todo = rec.files.filter(x => have.get(x.p) !== sig(x)), n = todo.length;
+  let i = 0, done = 0;
+  // Small batches: each one is safe as soon as it is written, even if the page is closed later.
+  const work = async () => {
+    while (i < n && mem.files.get(rec.id) === rec) {
+      const batch = []; let size = 0;
+      while (i < n && batch.length < 24 && size < 12e6) {
+        const o = todo[i++], x = await lighten(o.file ? {p:o.p, ...await cut(o)} : o); size += x.f.size;
+        batch.push({src:rec.id, p:x.p, sig:sig(o), m:x.m || 0, b:await x.f.arrayBuffer()});   // raw bytes: twice as fast to store as blobs
+      }
+      if (mem.files.get(rec.id) !== rec) return;                 // deleted or replaced meanwhile
+      await tx('media', 'readwrite', s => { let q; for (const x of batch) q = s.put(x); return q; });
+      done += batch.length; $('prog').textContent = done < n ? L.savingN(num(done), num(n)) : '';
+    }
+  };
+  try { await Promise.all([work(), work()]); if (mem.files.get(rec.id) === rec) mem.files.delete(rec.id); return n; }
+  catch (e) { i = n; throw e; } finally { $('prog').textContent = ''; }
+}
+async function addMany(txts, root, files, has) {
+  const wa = txts.filter(t => /(^|\/)WhatsApp\//.test(t.p));   // a full phone backup: only its WhatsApp part
+  if (wa.length) txts = wa;
+  const old = new Map((await allChats()).map(c => [c.id, c])), used = new Map(), src = 'src:' + root.replace(/ ?\(\d+\)(?=\.zip$)/i, '');   // "backup (1).zip" is the same backup
+  let n = 0, i = 0, full = false, lastMe = null;
+  for (const t of txts) {
+    if (i++ % 10 === 0) toast(L.prog(i, txts.length), 60000);
+    const text = await t.text(), id = src + '/' + t.p, was = old.get(id), dir = dirOf(t.p);
+    const use = refs => { if (!skipMedia) for (const [f, at] of refs) if (has(dir + f)) used.set(dir + f, at); };
+    if (was && was.refs && was.text === text) {
+      use(was.refs); n++;
+      if (was.skip !== skipMedia) { was.skip = skipMedia; try { await put('chats', was); } catch { full = true; } }
+      continue;
+    }
+    const p = parse(text);
+    if (!p) continue;                       // some other .txt, not a chat
+    const lm = p.msgs[p.msgs.length-1], refs = p.msgs.filter(m => m.f).map(m => [m.f, m.t]);
+    use(refs);
+    let title = p.koro ? base(t.p).replace(/\.txt$/i, '').replace(/[\u200e\u202a-\u202e\u2066-\u2069]/g, '') : titleFrom(base(t.p)) || base(dir.slice(0, -1)) || L.chat, me = '';
+    if (was) { title = was.title; me = was.me; }
+    else if (p.koro) me = p.names.includes('Me') ? 'Me' : '';
+    else {
+      if (p.names.length === 2 && p.names.includes(title)) me = p.names.find(x => x !== title);
+      else me = p.names.includes(lastMe) ? lastMe : await askMe(p);
+      if (me) lastMe = me;
+    }
+    const c = {id, src, dir, refs, skip:skipMedia, title, text, me, order:was ? was.order : 'auto', last:{t:lm.t, x:plain(lm)}};
+    try { await put('chats', c); } catch { full = true; }
+    n++;
+  }
+  if (!n) throw Error(L.bad);
+  // Copying gigabytes takes a while: it goes on while the chats are already readable.
+  const rec = {id:src, ...await files([...used].sort((a, b) => b[1] - a[1]).map(u => u[0]))}   /* newest first */;
+  mem.files.set(src, rec);
+  const save = saveLight(rec);
+  return {n, skip:skipMedia, m:used.size, full, save};
+}
+function report(b) {
+  toast(b.skip ? L.onlyN(num(b.n)) : L.loaded(num(b.n), num(b.m)) + '. ' + (db && b.m ? L.saving : ''), 5000);
+  if (!db || (b.skip && !b.full)) return;
+  b.save.then(n => { toast(b.full ? L.big : n ? L.saved : L.same, 5000); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }, () => toast(L.big, 8000));
+}
+async function addChat(title, text, files, dir = '') {
+  const p = parse(text);
+  if (!p) throw Error(L.bad);
+  const old = (await allChats()).find(c => title && !c.src && c.title === title);
+  if (!title) title = p.names.slice(0, 3).join(', ') || L.chat;
+  const rep = old && (old.text === text || confirm(L.repQ(title)));      // the same backup again: nothing to ask
+  let me = rep ? old.me : null;
+  if (p.koro && me === null) me = p.names.includes('Me') ? 'Me' : '';
+  if (me === null || (me && !p.names.includes(me))) {
+    // In a two-person chat the file is named after the other one.
+    const guess = p.names.length === 2 && p.names.includes(title) ? p.names.find(n => n !== title) : null;
+    me = guess || await askMe(p);
+  }
+  const lm = p.msgs[p.msgs.length-1];
+  const c = {dir, skip:skipMedia, id: rep ? old.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 7), title, text, me, order: rep ? old.order : 'auto', last:{t:lm.t, x:plain(lm)}};
+  let full = false;
+  try { await put('chats', c); } catch (e) { full = true; }
+  if (files) { const rec = {id:c.id, ...files}; mem.files.set(c.id, rec); saveLight(rec).catch(() => toast(L.big, 6000)); }
+  if (full) toast(L.big, 6000);
+  else if (db && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  return c.id;
+}
+function askMe(p) {
+  $('toast').hidden = true;
+  const order = p.names.map((n, i) => i).sort((a, b) => p.counts[b] - p.counts[a]);
+  $('sbody').innerHTML = `<h2>${L.whoT}</h2><p class="dim" style="margin:0 0 10px">${L.whoS}</p>` +
+    order.map(i => `<button data-i="${i}">${avatar(p.names[i], 's')}<span>${esc(p.names[i])}<br><span class="dim">${num(p.counts[i])} ${L.msgs}</span></span></button>`).join('') + `<button data-i="-1" class="dim">${L.none}</button>`;
+  $('sheet').hidden = false;
+  return new Promise(r => $('sbody').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $('sheet').hidden = true; r(p.names[+b.dataset.i] || '');
+  });
+}
+
+/* ---------- open chat ---------- */
+let C = null;                       // {c, msgs, names, counts, me, media}
+const urls = new Map();             // media name -> promise of blob URL
+async function openChat(id) {
+  const c = await get('chats', id), src = c.src || id, f = mem.files.get(src);
+  const p = parsed(c), media = new Map();
+  if (db) for (const key of await tx('media', 'readonly', s => s.getAllKeys(ofSrc(src)))) media.set(key[1], {key});
+  if (f) for (const x of f.files) media.set(x.p, x);
+  C = {c, ...p, media, me:p.names.indexOf(c.me)};
+  head();
+  $('chat').hidden = false; $('home').hidden = true;
+  jump(C.msgs.length - 1, 'end');
+  push(() => {
+    $('chat').hidden = true; $('home').hidden = false; $('sc').innerHTML = ''; C = null;
+    for (const [k, u] of urls) { if (urls.size <= 150) break; urls.delete(k); u.then(URL.revokeObjectURL, () => {}); }
+    home();
+  });
+}
+function head() {
+  const g = C.names.length > 2;
+  $('who').innerHTML = avatar(C.c.title, 's') + `<div><b class="cut">${esc(C.c.title)}</b><small class="cut">${g ? num(C.names.length) + ' ' + L.parts + ' · ' : ''}${num(C.msgs.length)} ${L.msgs}</small></div>`;
+  const iso = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2, 0) + '-' + String(d.getDate()).padStart(2, 0); };
+  $('date').min = iso(C.msgs[0].t); $('date').max = iso(C.msgs[C.msgs.length-1].t);
+}
+function mediaURL(name) {
+  const k = (C.c.src || C.c.id) + '\n' + name;
+  if (!urls.has(k)) {
+    const u = unpack(C.media.get(name), MIME[ext(name)] || 'application/octet-stream').then(b => URL.createObjectURL(b));
+    urls.set(k, u); u.catch(() => urls.delete(k));
+  }
+  return urls.get(k);
+}
+const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); fill(e.target); } }, {rootMargin:'400px'});
+async function fill(el) {
+  try {
+    const u = await mediaURL(el.dataset.f);
+    if (el.tagName === 'AUDIO') { el.src = u; return; }
+    const v = el.classList.contains('play'), n = document.createElement(v ? 'video' : 'img');
+    if (v) { n.muted = true; n.playsInline = true; n.preload = 'metadata'; n.src = u + '#t=0.1'; } else { n.alt = ''; n.src = u; }
+    el.append(n);
+  } catch (e) { console.error(e); }
+}
+
+/* ---------- drawing messages ---------- */
+function fmt(s) {
+  let h = esc(s); const keep = [], hold = x => '\u0001' + (keep.push(x) - 1) + '\u0002';
+  h = h.replace(/```([\s\S]+?)```/g, (_, a) => hold(`<code>${a}</code>`)).replace(/`([^`\n]+)`/g, (_, a) => hold(`<code>${a}</code>`));
+  for (const [ch, tag] of [['\\*','b'], ['_','i'], ['~','s']])
+    h = h.replace(new RegExp(`(^|[^\\p{L}\\p{N}${ch}])${ch}(?=\\S)([^\\n]*?\\S)${ch}(?![\\p{L}\\p{N}${ch}])`, 'gu'), `$1<${tag}>$2</${tag}>`);
+  return h.replace(/\u0001(\d+)\u0002/g, (_, i) => keep[i] ?? '');
+}
+function rich(s) {
+  s = s.replace(/[\u0001\u0002]/g, '');
+  let out = '', p = 0;
+  for (const m of s.matchAll(URLS)) {
+    const u = m[0].replace(/[.,;:!?)\]*_~'’]+$/, '');
+    out += fmt(s.slice(p, m.index)) + `<a target="_blank" rel="noopener noreferrer" href="${esc(/^www/i.test(u) ? 'https://' + u : u)}">${esc(u)}</a>`;
+    p = m.index + u.length;
+  }
+  return out + fmt(s.slice(p));
+}
+const RX_EMO = /^(?:(?:\p{Extended_Pictographic}|\p{Regional_Indicator}{2})(?:\uFE0F|\p{Emoji_Modifier}|\u200D\p{Extended_Pictographic})*){1,3}$/u;
+const CLIP = '<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>';
+function attach(m) {
+  if (m.k === 'omit') return `<span class="att dim">${CLIP}<span>${esc(m.w || L.omit)}</span></span>`;
+  if (!m.f) return '';
+  const f = esc(at(m)), nice = esc(base(m.f));
+  if (C.c.skip && !C.media.has(at(m))) return `<span class="att dim">${CLIP}<span>${m.k === 'doc' ? nice : L[{image:'pic1', video:'vid1', audio:'aud1', sticker:'stk1'}[m.k]]} · ${L.skipped}</span></span>`;
+  if (!C.media.has(at(m))) return `<span class="att">${CLIP}<span>${nice}<br><span class="dim">${L.miss}</span></span></span>`;
+  if (m.k === 'audio') return `<audio controls preload="none" data-f="${f}"></audio>`;
+  if (m.k === 'doc') return `<button class="att" data-doc="${f}">${CLIP}<span>${nice}</span></button>`;
+  return thumb(m);
+}
+const thumb = m => `<button class="pic ${m.k === 'video' ? 'play' : m.k === 'sticker' ? 'stk' : ''}" data-f="${esc(at(m))}" aria-label="${esc(base(m.f))}"></button>`;
+function row(i) {
+  const m = C.msgs[i], p = C.msgs[i-1], newDay = !p || dayKey(p.t) !== dayKey(m.t);
+  const day = newDay ? `<div class="day">${esc(dayName(m.t))}</div>` : '';
+  if (m.s < 0) return `<div class="row" data-i="${i}">${day}<div class="sys tx">${rich(m.x)}</div></div>`;
+  const mine = m.s === C.me, first = newDay || p.s !== m.s;
+  const name = first && !mine && C.names.length > 2 ? `<span class="nm" style="color:color-mix(in srgb,${color(m.s)} 72%,var(--fg))">${esc(C.names[m.s])}</span>` : '';
+  const body = m.x ? `<span class="tx${m.k === 'gone' ? ' gone' : m.k === 'text' && RX_EMO.test(m.x) ? ' big' : ''}">${rich(m.x)}</span>` : '';
+  return `<div class="row${mine ? ' me' : ''}${first ? ' first' : ''}" data-i="${i}">${day}<div class="b">${name}${attach(m)}${body}<span class="tm">${m.e ? L.edited + ' ' : ''}${esc(fT.format(m.t))}</span></div></div>`;
+}
+
+/* Only a window of messages is in the page, so very long chats stay light. */
+const sc = $('sc'), PAGE = 60, MAX = 260;
+let A = 0, B = 0, busy = false;
+function html(a, b) { const t = document.createElement('template'); let h = ''; for (let i = a; i < b; i++) h += row(i); t.innerHTML = h; dress(t.content); return t.content; }
+function dress(root) {
+  for (const el of root.querySelectorAll('[data-f]')) io.observe(el);
+  if (terms.length && !$('search').hidden) for (const el of root.querySelectorAll('.tx')) paint(el);
+}
+function jump(i, where) {
+  i = Math.max(0, Math.min(C.msgs.length - 1, i));
+  A = Math.max(0, i - 40); B = Math.min(C.msgs.length, i + 41);
+  sc.replaceChildren(html(A, B));
+  const el = sc.children[i - A];
+  if (where === 'end') sc.scrollTop = sc.scrollHeight;
+  else if (where === 'top') sc.scrollTop = el.offsetTop - 8;
+  else { sc.scrollTop = el.offsetTop - Math.max(20, (sc.clientHeight - el.offsetHeight) / 2); el.classList.add('hit'); }
+  grow(); status();
+}
+function grow() {
+  if (!C || busy) return; busy = true;
+  if (sc.scrollTop < 900 && A > 0) {
+    const a = Math.max(0, A - PAGE), h = sc.scrollHeight, t = sc.scrollTop;
+    sc.prepend(html(a, A)); A = a; sc.scrollTop = t + sc.scrollHeight - h;
+    while (B - A > MAX) { sc.lastChild.remove(); B--; }
+  }
+  if (sc.scrollHeight - sc.scrollTop - sc.clientHeight < 900 && B < C.msgs.length) {
+    const b = Math.min(C.msgs.length, B + PAGE);
+    sc.append(html(B, b)); B = b;
+    if (B - A > MAX) { const h = sc.scrollHeight, t = sc.scrollTop; while (B - A > MAX) { sc.firstChild.remove(); A++; } sc.scrollTop = t - (h - sc.scrollHeight); }
+  }
+  busy = false;
+}
+function topIndex() {
+  let l = 0, r = sc.children.length - 1; const y = sc.scrollTop + 12;
+  while (l < r) { const m = (l + r) >> 1, e = sc.children[m]; if (e.offsetTop + e.offsetHeight > y) r = m; else l = m + 1; }
+  return A + l;
+}
+let hideT, dragging = false;
+function status() {
+  if (!C) return;
+  const atEnd = B === C.msgs.length && sc.scrollHeight - sc.scrollTop - sc.clientHeight < 300;
+  $('down').hidden = atEnd;
+  const i = topIndex(), n = C.msgs.length;
+  $('float').textContent = dayName(C.msgs[i].t);
+  if (!dragging) $('thumb').style.top = (sc.scrollHeight - sc.scrollTop - sc.clientHeight < 2 && B === n ? 1 : i / Math.max(1, n - 1)) * ($('track').clientHeight - 52) + 'px';
+}
+let raf = 0;
+sc.addEventListener('scroll', () => {
+  if (raf) return;
+  raf = requestAnimationFrame(() => {
+    raf = 0; if (!C) return; grow(); status();
+    if (!dragging) $('float').classList.add('on');
+    if (C.msgs.length > 100) $('thumb').classList.add('on');
+    clearTimeout(hideT); hideT = setTimeout(() => { if (!dragging) { $('float').classList.remove('on'); $('thumb').classList.remove('on'); } }, 1500);
+  });
+}, {passive:true});
+$('down').onclick = () => jump(C.msgs.length - 1, 'end');
+const th = $('thumb'); let grab = 0, want = -1;
+th.onpointerdown = e => { dragging = true; grab = e.clientY - th.getBoundingClientRect().top; th.setPointerCapture(e.pointerId); th.classList.add('drag'); $('float').classList.remove('on'); e.preventDefault(); };
+th.onpointermove = e => {
+  if (!dragging) return;
+  const r = $('track').getBoundingClientRect(), max = r.height - 52, y = Math.max(0, Math.min(max, e.clientY - r.top - grab));
+  th.style.top = y + 'px';
+  const i = Math.round(y / max * (C.msgs.length - 1));
+  $('bub').hidden = false; $('bub').textContent = fM.format(C.msgs[i].t);
+  if (want < 0) requestAnimationFrame(() => { const w = want; want = -1; if (C) jump(w, w === C.msgs.length - 1 ? 'end' : 'top'); });
+  want = i;
+};
+th.onpointerup = th.onpointercancel = () => { dragging = false; th.classList.remove('drag'); $('bub').hidden = true; sc.dispatchEvent(new Event('scroll')); };
+
+$('cal').onclick = () => { try { $('date').showPicker(); } catch {} };
+$('date').onchange = e => {
+  if (!e.target.value) return;
+  const [y, m, d] = e.target.value.split('-').map(Number), t = new Date(y, m-1, d).getTime();
+  const i = C.msgs.findIndex(x => x.t >= t); jump(i < 0 ? C.msgs.length - 1 : i, 'top');
+};
+document.addEventListener('click', async e => {
+  const p = e.target.closest('.pic'), d = e.target.closest('[data-doc]');
+  if (p) view(p.dataset.f, p.classList.contains('play'));
+  else if (d) try { saveAs(await mediaURL(d.dataset.doc), base(d.dataset.doc)); } catch (x) { fail(x); }
+});
+function saveAs(u, name) { const a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); }
+async function view(name, video) {
+  try {
+    const u = await mediaURL(name), n = document.createElement(video ? 'video' : 'img');
+    if (video) { n.controls = n.autoplay = n.playsInline = true; } else n.alt = name;
+    n.src = u; $('vfig').replaceChildren(n); $('vname').textContent = base(name); $('viewer').hidden = false;
+    $('vsave').onclick = () => saveAs(u, base(name));
+    push(() => { $('viewer').hidden = true; $('vfig').replaceChildren(); });
+  } catch (e) { fail(e); }
+}
+
+/* ---------- search: ignores case and accents ---------- */
+const foldCh = c => c.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const fold = s => foldCh(s);
+let terms = [], hits = [], cur = -1, shown = 0;
+function paint(el) {
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+  for (const n of nodes) {
+    let f = ''; const map = [], s = n.data; let p = 0;
+    for (const ch of s) { const c = foldCh(ch); for (let k = 0; k < c.length; k++) map.push(p); f += c; p += ch.length; }
+    map.push(p);
+    const spans = []; let from = 0;
+    for (;;) {
+      let best = -1, len = 0;
+      for (const t of terms) { const i = f.indexOf(t, from); if (i >= 0 && (best < 0 || i < best || (i === best && t.length > len))) { best = i; len = t.length; } }
+      if (best < 0) break; spans.push([map[best], map[best + len]]); from = best + len;
+    }
+    if (!spans.length) continue;
+    const fr = document.createDocumentFragment(); let q = 0;
+    for (const [a, b] of spans) { fr.append(s.slice(q, a)); const m = document.createElement('mark'); m.textContent = s.slice(a, b); fr.append(m); q = b; }
+    fr.append(s.slice(q)); n.replaceWith(fr);
+  }
+}
+$('sopen').onclick = () => {
+  $('fs').innerHTML = `<option value="">${L.all}</option>` + C.names.map((n, i) => `<option value="${i}">${esc(n)}</option>`).join('');
+  $('fk').innerHTML = [['', L.anyK], ['media', L.media], ['audio', L.audio], ['doc', L.doc], ['link', L.link]].map(o => `<option value="${o[0]}">${o[1]}</option>`).join('');
+  $('q').value = ''; $('cbar').hidden = true; $('search').hidden = false; find(); $('q').focus();
+  push(() => {
+    terms = []; hits = []; $('results').hidden = true; $('search').hidden = true; $('cbar').hidden = false; $('q').blur();
+    if (C) for (const m of sc.querySelectorAll('mark')) m.replaceWith(m.textContent);
+  });
+};
+function find() {
+  const q = fold($('q').value.trim()), who = $('fs').value, k = $('fk').value;
+  terms = q ? [...new Set(q.split(/\s+/))] : []; hits = []; cur = -1;
+  const active = q || who !== '' || k;
+  if (active) for (let i = C.msgs.length - 1; i >= 0; i--) {
+    const m = C.msgs[i];
+    if (who !== '' && m.s !== +who) continue;
+    if (k === 'media' && m.k !== 'image' && m.k !== 'video' && !(m.k === 'omit' && (!m.w || /im|foto|v[ií]d|gif/i.test(m.w)))) continue;
+    if (k === 'audio' && m.k !== 'audio' && !(m.k === 'omit' && /audio/i.test(m.w || ''))) continue;
+    if (k === 'doc' && m.k !== 'doc' && !(m.k === 'omit' && /doc/i.test(m.w || ''))) continue;
+    if (k === 'link' && !/https?:\/\/|www\./i.test(m.x)) continue;
+    if (terms.length) { const f = m.n ??= fold(m.x + (m.f ? ' ' + base(m.f) : '')); if (!terms.every(t => f.includes(t))) continue; }
+    hits.push(i);
+  }
+  shown = 0; $('results').innerHTML = active ? '' : `<p class="note">${L.hint}</p>`;
+  $('results').hidden = false; $('results').scrollTop = 0; more(); label(active);
+}
+function label(active = true) {
+  $('count').textContent = !active ? '' : !hits.length ? L.no : cur < 0 || !$('results').hidden ? L.res(hits.length) : L.of(num(cur + 1), num(hits.length));
+  $('older').disabled = !hits.length || cur >= hits.length - 1; $('newer').disabled = cur <= 0;
+}
+function snippet(m) {
+  const s = plain(m).replace(/\s+/g, ' ');
+  if (!terms.length || s.length < 140) return s;
+  const at = Math.min(...terms.map(t => fold(s).indexOf(t)).filter(i => i >= 0));
+  return Number.isFinite(at) && at > 50 ? '…' + s.slice(at - 40) : s;
+}
+function more() {
+  const t = document.createElement('template'), end = Math.min(hits.length, shown + 60);
+  t.innerHTML = hits.slice(shown, end).map((i, k) => { const m = C.msgs[i]; return `<button class="res" data-h="${shown + k}"><span><b class="cut">${esc(m.s < 0 ? '' : m.s === C.me ? L.you : C.names[m.s])}</b>${esc(dayName(m.t, fS))} · ${esc(fT.format(m.t))}</span><p>${esc(snippet(m).slice(0, 300))}</p></button>`; }).join('');
+  if (terms.length) for (const p of t.content.querySelectorAll('p')) paint(p);
+  shown = end; $('results').append(t.content);
+}
+$('results').onscroll = e => { const r = e.target; if (shown < hits.length && r.scrollHeight - r.scrollTop - r.clientHeight < 600) more(); };
+$('results').onclick = e => { const b = e.target.closest('.res'); if (b) go(+b.dataset.h); };
+function go(h) { if (h < 0 || h >= hits.length) return; cur = h; $('q').blur(); $('results').hidden = true; jump(hits[h]); label(); }
+$('older').onclick = () => go(cur + 1); $('newer').onclick = () => go(cur - 1);
+$('count').onclick = () => { if (hits.length) { $('results').hidden = false; label(); } };
+let qT; $('q').oninput = () => { clearTimeout(qT); qT = setTimeout(() => C && !$('search').hidden && find(), 180); };
+$('q').onkeydown = e => { if (e.key === 'Enter') { clearTimeout(qT); find(); $('q').blur(); } };
+$('fs').onchange = $('fk').onchange = find;
+$('qx').onclick = () => { $('q').value = ''; find(); $('q').focus(); };
+
+/* ---------- info ---------- */
+$('who').onclick = () => { info(); $('info').hidden = false; $('ibody').scrollTop = 0; push(() => { $('info').hidden = true; $('ibody').innerHTML = ''; }); };
+function info() {
+  const {c, msgs, names, counts} = C, top = Math.max(1, ...counts), opt = (v, t, s) => `<option value="${esc(v)}"${s ? ' selected' : ''}>${esc(t)}</option>`;
+  const pics = msgs.filter(m => (m.k === 'image' || m.k === 'video') && C.media.has(at(m))).reverse();
+  $('ititle').textContent = c.title;
+  $('ibody').innerHTML = `<div class="sec"><h2>${L.sum}</h2><div class="kv"><span>${L.total}</span>${num(msgs.length)}</div><div class="kv"><span>${L.from}</span>${esc(fD.format(msgs[0].t))}</div><div class="kv"><span>${L.to}</span>${esc(fD.format(msgs[msgs.length-1].t))}</div>
+    ${names.map((n, i) => i).sort((a, b) => counts[b] - counts[a]).map(i => `<div class="pr"><div><b class="cut">${esc(i === C.me ? L.you : names[i])}</b>${num(counts[i])}</div><i style="width:${counts[i] / top * 100}%;background:${color(i)}"></i></div>`).join('')}</div>
+    <div class="sec"><h2>${L.set}</h2><label class="kv"><span>${L.whoT}</span><select id="sme">${opt('', L.none, C.me < 0)}${names.map((n, i) => opt(n, n, i === C.me)).join('')}</select></label>
+    <label class="kv"><span>${L.fmt}</span><select id="sor">${['auto','dmy','mdy'].map(o => opt(o, L[o], c.order === o)).join('')}</select></label></div>
+    ${pics.length ? `<div class="sec"><h2>${L.gal} (${num(pics.length)})</h2><div id="gal">${pics.map(thumb).join('')}</div></div>` : ''}
+    <div class="sec" style="border:0"><button class="btn line" id="sdel">${L.del}</button></div>`;
+  for (const el of $('ibody').querySelectorAll('[data-f]')) io.observe(el);
+  const keep = async () => { try { await put('chats', c); } catch (e) { fail(e); } };
+  $('sme').onchange = e => { const at = topIndex(); c.me = e.target.value; C.me = names.indexOf(c.me); keep(); jump(at, 'top'); };
+  $('sor').onchange = e => { const at = topIndex(); c.order = e.target.value; Object.assign(C, parsed(c)); c.last.t = C.msgs[C.msgs.length-1].t; keep(); head(); info(); jump(at, 'top'); };
+  $('ren').onclick = () => { const t = (prompt(L.ren, c.title) || '').trim(); if (t) { c.title = t; keep(); head(); info(); } };
+  $('sdel').onclick = async () => { if (!confirm(L.delQ)) return; try { await drop(c); } catch (e) { return fail(e); } if (history.state && history.state.d === stack.length) history.go(-stack.length); else while (stack.length) stack.pop()(); };
+}
+
+/* ---------- start ---------- */
+for (const [id, t] of [['add','add'], ['sopen','search'], ['date','date'], ['qx','clear'], ['older','older'], ['newer','newer'], ['down','down'], ['ren','rename'], ['vsave','save'], ['q','search'], ['fs','parts'], ['fk','search']]) $(id).setAttribute('aria-label', L[t]);
+for (const b of document.querySelectorAll('[data-back]')) b.setAttribute('aria-label', L.back);
+$('q').placeholder = L.search; $('hq').placeholder = L.hs; $('hq').setAttribute('aria-label', L.hs);
+addEventListener('resize', () => C && status());
+openDB().then(home);
+</script>
+</body>
+</html>

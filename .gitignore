@@ -1,0 +1,14 @@
+target
+dist
+packaging/src
+packaging/pkg
+overlay/dist
+android/.gradle
+android/**/build
+android/local.properties
+# Never: keys, and chats of real people
+*.keystore
+*.p12
+*.zip
+/backups/
+__pycache__
