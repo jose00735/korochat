@@ -9,6 +9,7 @@ Categories=Network;InstantMessaging;
 Keywords=whatsapp;chat;
 StartupWMClass=korochat
 SingleMainWindow=true
+X-GNOME-UsesNotifications=true
 Actions=chats;
 
 [Desktop Action chats]

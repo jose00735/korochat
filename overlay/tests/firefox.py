@@ -69,7 +69,7 @@ try:
     # looks
     mode(1); check("light like the desktop", until(lambda: js(k) == "#ffffff")); panel(); shot("1-light")
     mode(0); check("and dark at once when the desktop changes", until(lambda: js(k) == "#161717") and js("return document.body.classList.contains('dark')")); time.sleep(.3); shot("2-dark")
-    for n in ("station", "dossier"):
+    for n in ("station", "dossier", "ide"):
         P(f"[data-skin={n}]"); time.sleep(.2); shot(f"3-{n}-dark"); check(f"{n} paints WhatsApp", css("#main", "backgroundColor") != "rgba(0, 0, 0, 0)")
         mode(1); time.sleep(.7); shot(f"3-{n}-light"); mode(0); time.sleep(.6)
     P("[data-skin=whatsapp]"); P('[data-hue="#7a4fd0"]'); check("another colour", "#b299e4" in js("return document.documentElement.style.getPropertyValue('--k-accent')")); P('[data-hue=""]')
@@ -95,7 +95,7 @@ try:
         seen.append(c0); L("const t = sh.querySelector('.demo [data-g=try]'); if (t) t.click();")
         if not L("return sh.querySelector('.demo').textContent.length > 5"): err.append(c0)
         if c0 in ("cover", "duress", "cipher", "ink"): time.sleep(.3); shot("5-guide-" + c0)
-    check(f"{len(seen)} cards, all with an example", len(seen) == 26 and not err, str((len(seen), err))); L("sh.querySelector('[data-g=close]').click(); $('px').click()")
+    check(f"{len(seen)} cards, all with an example", len(seen) == 36 and not err, str((len(seen), err))); L("sh.querySelector('[data-g=close]').click(); $('px').click()")
     # envelopes
     panel(); P("[data-do=write]"); shot("6-envelope"); L("$('secret').value = 'El maletín está en el muelle 9, ñ €'; $('pass').value = 'clave muy larga'"); P("[data-put]")
     check("only cipher text reaches WhatsApp", until(lambda: js("return document.getElementById('wr').textContent").startswith("Escribiendo") and "Hay algo" in L("return $('we').textContent"))); js("document.getElementById('wr').textContent = ''"); P("[data-put]")

@@ -12,6 +12,7 @@ globalThis.korochatIO = (() => {
     load: () => call('settings'),
     save: s => call('save', s),
     ask: call,
+    on: async f => { (await door).asked.connect(f); }, // from the symbol in the tray
     tell: async (what, v) => { (await door).tell(what, String(v)); },
   };
 })();

@@ -13,12 +13,12 @@ def until(f, most=8):
         if f(): return True
         time.sleep(.1)
     return False
-home = tempfile.mkdtemp(); bin = home + "/bin"; os.makedirs(bin); shutil.copy(sys.argv[1], bin + "/korochat-web"); shutil.copy(sys.argv[2], bin + "/korochat-agent")
+home = tempfile.mkdtemp(); bin = home + "/bin"; os.makedirs(bin); shutil.copy(sys.argv[1], bin + "/korochat-web"); shutil.copy(sys.argv[2], bin + "/korochat-agent"); shutil.copytree(os.path.dirname(os.path.abspath(sys.argv[1])) + "/tones", bin + "/tones")
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 threading.Thread(target=http.server.ThreadingHTTPServer(("127.0.0.1", WEB), functools.partial(Quiet, directory=here + "/../../overlay/tests")).serve_forever, daemon=True).start()
 open(bin + "/xdg-open", "w").write(f'#!/bin/sh\necho "$*" >> {home}/opened\n'); os.chmod(bin + "/xdg-open", 0o755)
-env = {"PATH": bin + ":/usr/bin", "HOME": home, "XDG_DATA_HOME": home, "XDG_RUNTIME_DIR": home, "LANG": "es_CO.UTF-8", "QT_QPA_PLATFORM": "offscreen", "KOROCHAT_LOCAL_PORT": str(LOCAL), "KOROCHAT_PHONE_PORT": str(PHONE), "KOROCHAT_FLAGS": "--use-fake-device-for-media-stream"}
+env = {"PATH": bin + ":/usr/bin", "HOME": home, "XDG_DATA_HOME": home, "XDG_RUNTIME_DIR": home, "LANG": "es_CO.UTF-8", "QT_QPA_PLATFORM": "offscreen", "CANBERRA_DRIVER": "null", "KOROCHAT_LOCAL_PORT": str(LOCAL), "KOROCHAT_PHONE_PORT": str(PHONE), "KOROCHAT_FLAGS": "--use-fake-device-for-media-stream"}
 if not live: env["KOROCHAT_PAGE"] = f"http://127.0.0.1:{WEB}/page.html"
 def begin():
     global app; app = subprocess.Popen(["dbus-run-session", "--", bin + "/korochat-web"], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=open(pics + "/window.log", "a"), text=True)
@@ -52,6 +52,8 @@ try:
         until(lambda: js("return !!document.querySelector('canvas')"), 25); time.sleep(4); print("memory:", order(memory=1), "MiB")
         for skin, mode in (("whatsapp", "dark"), ("whatsapp", "light")):
             panel(); L(f"P('[data-skin={skin}]').click(); P('[data-mode={mode}]').click()"); time.sleep(.4); check(f"colours, {mode}", js("return getComputedStyle(document.body).getPropertyValue('--WDS-surface-default').trim()") == {"dark": "#161717", "light": "#ffffff"}[mode]); shot("live-" + mode)
+        panel(); L("P('[data-skin=ide]').click(); P('[data-mode=dark]').click(); $('px').click()"); time.sleep(3); shot("live-ide")
+        check("WhatsApp's page keeps inside the editor", js("const b = document.body.getBoundingClientRect(), a = (document.querySelector('#app > *') || document.querySelector('#app')).getBoundingClientRect(); return b.top > 50 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1"), str(js("const a = document.querySelector('#app').getBoundingClientRect(); return [a.top, a.bottom, innerHeight]")))
     else:
         panel(); time.sleep(.6); shot("1-panel"); check("nothing to paste", L("return !$('k') && !!P('[data-do=setup]')"))
         media = "const s = await navigator.mediaDevices.getUserMedia({%s:true}); s.getTracks().forEach(t => t.stop()); return 'given'"

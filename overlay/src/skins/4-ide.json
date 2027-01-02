@@ -1,0 +1,3 @@
+{"id":"ide","name":"Editor de código","paint":true,"scene":"ide","radius":"3px","font":"\"JetBrainsMono Nerd Font\",\"JetBrains Mono\",Hack,\"Noto Sans Mono\",monospace",
+ "light":{"bg":"#fbfdfb","head":"#e9f0ea","hover":"#dce8de","line":"#c6d4c9","text":"#15251a","dim":"#4d6454","accent":"#0c7a35","on":"#ffffff","in":"#fbfdfb","out":"#fbfdfb","wall":"#f3f8f4","danger":"#b3261e"},
+ "dark":{"bg":"#020d06","head":"#04160b","hover":"#0a2a16","line":"#123d22","text":"#b9ffc8","dim":"#5fae76","accent":"#00eb41","on":"#000a03","in":"#020d06","out":"#020d06","wall":"#000a03","danger":"#ff826e"}}

@@ -13,3 +13,34 @@ html[data-koro-paint] body{background:var(--k-wall)!important;color:var(--k-text
 [data-koro-paint] #pane-side :is([role=listitem],[role=row]){border-bottom:1px solid var(--k-line)}
 [data-koro-paint] :is(#pane-side,header) img{border-radius:var(--k-radius)!important}
 [data-koro-paint=dossier] :is(#side,#main){font-family:var(--k-font)!important}
+/* Editor de código: WhatsApp between an editor's bars, its messages like lines of code, the rain behind. ide.js draws the rest. */
+html[data-koro-paint=ide]{--koro-top:61px;--koro-bottom:clamp(150px,26vh,280px);background:var(--k-wall)!important}
+@media (max-height:620px){html[data-koro-paint=ide]{--koro-bottom:24px}}
+html[data-koro-paint=ide] body{position:fixed!important;inset:var(--koro-top) 0 var(--koro-bottom) 0!important;width:auto!important;height:auto!important;min-height:0!important;overflow:hidden!important;background:transparent!important;font-family:var(--k-font)!important;
+  --app-background:transparent!important;--conversation-background:transparent!important;--conversation-panel-background:transparent!important;--WDS-background-wash-plain:transparent!important;--WDS-systems-chat-background-wallpaper:transparent!important;--WDS-systems-chat-foreground-wallpaper:transparent!important;--incoming-background:transparent!important;--outgoing-background:transparent!important;--WDS-systems-bubble-surface-incoming:transparent!important;--WDS-systems-bubble-surface-outgoing:transparent!important}
+[data-koro-paint=ide] [data-koro-tall]{max-height:calc(100vh - var(--koro-top) - var(--koro-bottom))!important;min-height:0!important}
+/* What opens over everything (photos, states) gets the whole window. */
+html[data-koro-paint=ide].koro-viewer body{inset:0!important}
+html[data-koro-paint=ide].koro-viewer [data-koro-tall]{max-height:100vh!important}
+[data-koro-paint=ide] body :is(#side,#main,footer,header) :is(div,span,p,button,input){font-family:var(--k-font)!important}
+[data-koro-paint=ide] :is(#side,#pane-side,#main){background:transparent!important}
+[data-koro-paint=ide] #side{background:color-mix(in srgb,var(--k-bg) 86%,transparent)!important;border-right:1px solid var(--k-line)!important}
+[data-koro-paint=ide] #main{background:color-mix(in srgb,var(--k-wall) 74%,transparent)!important;counter-reset:koro-line}
+[data-koro-paint=ide] :is(#side,#main)>header{border-bottom:1px solid var(--k-line)!important}
+[data-koro-paint=ide] #pane-side :is([role=listitem],[role=row]){border-bottom:0}
+[data-koro-paint=ide] [data-koro-name]:not([data-koro-alias])::after{content:".ts";color:var(--k-dim)}
+[data-koro-paint=ide] #main header [data-koro-name]::before{content:"src › ";color:var(--k-dim)}
+[data-koro-paint=ide] [data-koro-name][data-koro-alias]::after{content:attr(data-koro-alias) ".ts"}[data-koro-paint=ide] #main header [data-koro-alias]::before{font-size:15px}
+[data-koro-paint=ide] #main [data-id]{counter-increment:koro-line;position:relative}
+[data-koro-paint=ide] #main [data-id]::before{content:counter(koro-line);position:absolute;left:6px;top:8px;width:34px;text-align:right;color:var(--k-dim);font:12px var(--k-font);opacity:.7;pointer-events:none}
+[data-koro-paint=ide] #main .message-out{align-items:flex-start!important;justify-content:flex-start!important;text-align:left!important}
+[data-koro-paint=ide] #main :is(.message-in,.message-out){padding-left:52px!important}
+[data-koro-paint=ide] #main [data-id] :is([data-icon=tail-in],[data-icon=tail-out],[data-testid=tail-in],[data-testid=tail-out]){display:none!important}
+[data-koro-paint=ide] #main [data-id] *{box-shadow:none!important}
+[data-koro-paint=ide] #main .message-in :is(.selectable-text,.copyable-text:not(:has(.selectable-text))):not(.selectable-text .selectable-text)::before{content:"log.info(\"";color:var(--k-accent)}
+[data-koro-paint=ide] #main .message-in :is(.selectable-text,.copyable-text:not(:has(.selectable-text))):not(.selectable-text .selectable-text)::after{content:"\");";color:var(--k-accent)}
+[data-koro-paint=ide] #main .message-out :is(.selectable-text,.copyable-text:not(:has(.selectable-text))):not(.selectable-text .selectable-text)::before{content:"return \"";color:#3cebaa}
+[data-koro-paint=ide] #main .message-out :is(.selectable-text,.copyable-text:not(:has(.selectable-text))):not(.selectable-text .selectable-text)::after{content:"\";";color:#3cebaa}
+[data-koro-paint=ide][data-koro-mode=light] #main .message-out *{--koro:0}[data-koro-paint=ide][data-koro-mode=light] #main .message-out :is(.selectable-text,.copyable-text)::before,[data-koro-paint=ide][data-koro-mode=light] #main .message-out :is(.selectable-text,.copyable-text)::after{color:#0b6b6b!important}
+[data-koro-paint=ide] footer [contenteditable]{caret-color:var(--k-accent)}
+[data-koro-paint=ide] :is([data-icon*=wordmark],[data-testid*=wordmark],[data-testid=chatlist-header] h1){visibility:hidden!important}

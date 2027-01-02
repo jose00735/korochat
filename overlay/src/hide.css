@@ -31,3 +31,12 @@ html.koro-sealed #main>*{visibility:hidden!important}
 [data-koro-cipher]{outline:2px dashed var(--k-accent)!important;outline-offset:3px;cursor:pointer!important}
 /* In korochat's own window nothing is drawn at all while it is locked. */
 html.koro-app.koro-shut body,html.koro-app.koro-shut body *{visibility:hidden!important}
+/* Another name for a chat: WhatsApp's own text stays where it is, without size. Without pointer: its label would say the real one. */
+[data-koro-alias]{font-size:0!important;pointer-events:none!important}[data-koro-alias]>*{display:none!important}[data-koro-alias]::after{content:attr(data-koro-alias);font-size:16px}[data-testid=author][data-koro-alias]::after{font-size:13px}
+html.koro-names [data-koro-alias]:not(#k#k,[data-koro-sealed] *){filter:none!important;background:transparent!important;color:var(--k-text)!important}
+/* Taken away, not blurred: the pointer does not bring them back. */
+html.koro-noname :is([data-koro-name],#main [data-testid=author]):not([data-koro-alias]),[data-koro-noname]:not([data-koro-alias]){visibility:hidden!important;pointer-events:none!important}
+:is(html.koro-nophoto,html[data-koro-paint=ide]) :is(#pane-side [data-testid=cell-frame-container]>:first-child:not(:has([data-koro-name])),#main [data-testid=group-chat-profile-picture],:is(#pane-side,header) img:not([data-plain-text],.emoji),header [data-testid^=default-],[data-testid^=navbar-item] img),
+[data-koro-nophoto] :is([data-testid=cell-frame-container]>:first-child:not(:has([data-koro-name])),img:not([data-plain-text],.emoji),[data-testid^=default-]){display:none!important}
+/* The way to the archived chats, which then is in korochat's panel. */
+html.koro-archive :is([data-testid=chatlist-panel-archived-button],[data-testid^=navbar-item-archived]){display:none!important}

@@ -1,0 +1,14 @@
+/* The editor around WhatsApp. paint.css leaves it the room: --koro-top and --koro-bottom. */
+#rain{position:fixed;inset:0;z-index:-1;width:100vw;height:100vh;pointer-events:none}
+:is(#itop,#icon,#ibar){position:fixed;left:0;right:0;z-index:2147482000;font:12.5px/1.45 var(--k-font);color:var(--k-dim);background:color-mix(in srgb,var(--k-head) 90%,#0000);user-select:none;cursor:default}
+#itop{top:0;height:var(--koro-top)}#itop .im{display:flex;align-items:center;gap:16px;height:28px;padding:0 14px;position:relative;overflow:hidden}#itop .im i{flex:none;width:11px;height:11px;border:2px solid var(--k-accent);transform:rotate(45deg)}#itop .im b{margin:0 auto;font-weight:400;white-space:nowrap}
+#itop .it{display:flex;height:32px;border-top:1px solid var(--k-line);border-bottom:1px solid var(--k-line)}#itop .it>*{display:flex;align-items:center;padding:0 18px;border:0;border-right:1px solid var(--k-line);border-radius:0;background:none;font:inherit;color:inherit}#itop .it .on{color:var(--k-text);background:var(--k-bg);box-shadow:inset 0 2px var(--k-accent)}#itop .it button:hover{background:var(--k-hover)}
+#icon{bottom:24px;height:calc(var(--koro-bottom) - 24px);display:grid;grid-template-columns:1.1fr 1.1fr 1fr;border-top:1px solid var(--k-line);font-size:11.5px}#icon section{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;padding:0 12px 6px;border-right:1px solid var(--k-line)}#icon h4{flex:none;margin:0;padding:5px 0 4px;font:inherit;color:var(--k-text)}
+#ia,#ib{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}#icon :is(#ia,#ib)>div{flex:none;white-space:pre;overflow:hidden;text-overflow:ellipsis}#ic{flex:1;margin:0;overflow:hidden;font:inherit;white-space:pre}
+#icon .g,#icon .k{color:var(--k-accent)}#icon .y{color:#bef03c}#icon .b{color:#3cebaa}#icon .d{opacity:.75}:host(:not([data-dark])) #icon .y{color:#7a5c00}:host(:not([data-dark])) #icon .b{color:#0b6b6b}
+#ibar{bottom:0;height:24px;display:flex;align-items:center;gap:18px;padding:0 14px 0 52px;border-top:1px solid var(--k-line)}#ibar b{flex:1}
+@media (max-width:900px){#icon{grid-template-columns:1fr 1fr}#icon section:last-child,#itop .im b,#ibar span:nth-of-type(n+5){display:none}}
+@media (max-height:620px){#icon{display:none}}
+/* The shield is one more sign of the status bar. */
+.ide #tab{z-index:2147482001;left:8px!important;top:auto!important;bottom:0!important;width:34px;height:24px;border-radius:0;background:none}.ide #tab svg{width:16px}.ide #note{bottom:calc(var(--koro-bottom) + 14px)}
+.ide.viewer :is(#itop,#icon,#ibar,#tab){display:none}

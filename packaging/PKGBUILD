@@ -1,14 +1,14 @@
 # Built by ../make-arch-package.sh from this folder as it is.
 pkgname=korochat
-pkgver=1.2.0
+pkgver=1.3.1
 pkgrel=1
 pkgdesc='WhatsApp Web in a window of its own, behind a lock that your phone opens, with privacy tools; also reads old chats'
 arch=(x86_64)
 license=(GPL-3.0-or-later)
-depends=(koroservo qt6-webengine qt6-webchannel qt6-base fontconfig freetype2 libglvnd wayland libxkbcommon glibc libgcc hicolor-icon-theme systemd xdg-utils)
-makedepends=(cargo cmake python librsvg)
+depends=(koroservo qt6-webengine qt6-webchannel qt6-base fontconfig freetype2 libglvnd wayland libxkbcommon glibc libgcc hicolor-icon-theme systemd xdg-utils kstatusnotifieritem libcanberra)
+makedepends=(cargo cmake python librsvg pkgconf)
 checkdepends=(openssl)
-optdepends=('ffmpeg: voice notes' 'kdialog: choose files' 'wl-clipboard: copy the key for WhatsApp Web' 'xdg-user-dirs: save into the downloads folder')
+optdepends=('ffmpeg: voice notes, and your own sounds as tones' 'plasma-workspace: the desktop widget' 'kdialog: choose files' 'wl-clipboard: copy the key for WhatsApp Web' 'xdg-user-dirs: save into the downloads folder')
 options=(!lto !debug)
 _repo=$(realpath "$startdir/..")
 build() { cd "$_repo"; cargo build --release --locked --workspace; python3 overlay/build.py
@@ -18,6 +18,9 @@ check() { cd "$_repo"; cargo test --release --locked --workspace; python3 tests/
 package() {
   install -Dm755 web/korochat-web "$pkgdir/usr/bin/korochat"
   install -Dm755 korochat "$pkgdir/usr/bin/korochat-chats"
+  install -Dm644 web/tones/*.wav -t "$pkgdir/usr/share/korochat/tones"
+  install -d "$pkgdir/usr/share/plasma/plasmoids"; cp -r "$_repo/widget" "$pkgdir/usr/share/plasma/plasmoids/io.github.jose00735.korochat.widget"
+  chmod -R u=rwX,go=rX "$pkgdir/usr/share/plasma"
   install -Dm755 korochat-agent -t "$pkgdir/usr/lib/korochat"
   install -Dm644 "$_repo/packaging/korochat-agent.service" -t "$pkgdir/usr/lib/systemd/user"
   install -d "$pkgdir/usr/lib/systemd/user/default.target.wants"

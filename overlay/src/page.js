@@ -25,7 +25,8 @@
   // Calls reveal the address of the house to the other side: without this there are none.
   wrap(W.RTCPeerConnection && W.RTCPeerConnection.prototype, 'setLocalDescription', function (old, a) { if (no.rtc) { said('rtc'); return denied(); } return Reflect.apply(old, this, a); });
   // A notification says who and what on the screen, also when it is locked: it says only that there is something.
-  const quiet = a => no.notify ? ['WhatsApp', plain({body:'Mensaje nuevo', tag:'korochat', silent:!!(a[1] && a[1].silent)})] : a;
+  // In korochat's own window the window does this: it has to know who wrote, to choose the tone.
+  const quiet = a => no.notify && !PASS ? ['WhatsApp', plain({body:'Mensaje nuevo', tag:'korochat', silent:!!(a[1] && a[1].silent)})] : a;
   wrap(W.ServiceWorkerRegistration && W.ServiceWorkerRegistration.prototype, 'showNotification', function (old, a) { return Reflect.apply(old, this, quiet(a)); });
   if (W.Notification && typeof exportFunction !== 'function') W.Notification = new Proxy(W.Notification, {construct:(T, a) => new T(...quiet(a))});
 })();

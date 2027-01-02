@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "jose00735" }],
+        "Category": "Online Services",
+        "Description": "Who wrote in korochat, as far as its privacy options allow",
+        "Description[es]": "Quién escribió en korochat, hasta donde dejan sus opciones de privacidad",
+        "EnabledByDefault": true,
+        "Icon": "korochat",
+        "Id": "io.github.jose00735.korochat.widget",
+        "License": "GPL-3.0-or-later",
+        "Name": "korochat",
+        "Version": "1.3.1",
+        "Website": "https://github.com/jose00735/korochat"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
